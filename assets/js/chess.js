@@ -32,9 +32,9 @@
   function parseDate(str) {
     if (!str) return null;
     // 兼容 "YYYY-MM-DD HH:MM:SS"
-    const m = String(str).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2}))?/);
+    const m = String(str).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
     if (m) {
-      const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), 0, 0);
+      const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), 0);
       return isNaN(d.getTime()) ? null : d;
     }
     const d = new Date(str);
@@ -56,8 +56,7 @@
     return `${formatTime(start)} - ${formatTime(end)}`;
   }
 
-  function getCountdown(targetDate) {
-    const now = new Date();
+  function getCountdown(targetDate, now) {
     const diff = targetDate - now;
     if (diff < 0) return null;
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -98,8 +97,9 @@
 
   /* ---------- 数据标准化 ---------- */
   // 将原始 match 标准化：计算 startTime/endTime/name/seriesId/type/prizes
-  function normalizeMatch(match) {
+  function normalizeMatch(match, index) {
     const m = { ...match };
+    m.matchIndex = index;
     m.ssn = match.ssn || 0;
     let start = parseDate(match.start_time);
     let end = parseDate(match.end_time);
@@ -163,19 +163,21 @@
   }
 
   /* ---------- 状态分类 ---------- */
+  function matchPhase(m, now) {
+    if (!m.startTime) return null;
+    if (m.endTime && now >= m.endTime) return 'past';
+    return now >= m.startTime ? 'running' : 'upcoming';
+  }
+
   function classify(matches, now) {
     const running = [];
     const upcoming = [];
     const past = [];
     matches.forEach((m) => {
-      if (!m.startTime) return;
-      if (m.endTime && m.endTime < now) {
-        past.push(m);
-      } else if (m.startTime <= now && (!m.endTime || now < m.endTime)) {
-        running.push(m);
-      } else {
-        upcoming.push(m);
-      }
+      const phase = matchPhase(m, now);
+      if (phase === 'past') past.push(m);
+      if (phase === 'running') running.push(m);
+      if (phase === 'upcoming') upcoming.push(m);
     });
     upcoming.sort((a, b) => a.startTime - b.startTime);
     past.sort((a, b) => b.startTime - a.startTime);
@@ -234,7 +236,7 @@
     let extrasHtml = '';
     if (hasExtras && toggleId) {
       extrasHtml = `
-        <button class="chess-toggle-link" data-target="${toggleId}" data-expanded="false"
+        <button class="chess-toggle-link" data-target="${toggleId}" data-expanded="false" data-match-index="${m.matchIndex}"
                 data-series-label="${escapeHtml(seriesLabel)}" data-extras-count="${extrasCount}">
           ▾ 展开更多「${escapeHtml(seriesLabel)}」系列比赛 (${extrasCount})
         </button>`;
@@ -242,12 +244,12 @@
 
     const btn = isPast
       ? `<a href="${escapeHtml(m.link)}" target="_blank" rel="noopener" class="chess-match-btn secondary">查看结果</a>`
-      : `<a href="${escapeHtml(m.link)}" target="_blank" rel="noopener" class="chess-match-btn primary">立即报名</a>`;
+      : `<a data-match-index="${m.matchIndex}" href="${escapeHtml(m.link)}" target="_blank" rel="noopener" class="chess-match-btn primary">立即报名</a>`;
 
     return `
       <div class="chess-match-item">
         <div class="chess-match-marker"></div>
-        <div class="chess-match-card ${type} ${m._running ? 'ongoing' : ''}">
+        <div class="chess-match-card ${type} ${opts.running ? 'ongoing' : ''}">
           ${icon ? `<div class="chess-match-icon">${icon}</div>` : ''}
           <div class="chess-match-header">
             <div>
@@ -328,8 +330,7 @@
       html += `<div class="chess-time-group chess-time-group-track">
         <div class="chess-time-label running">🔴 正在进行</div>`;
       running.forEach((m) => {
-        m._running = true;
-        html += createMatchCard(m, false);
+        html += createMatchCard(m, false, { running: true });
       });
       html += '</div>';
     }
@@ -426,21 +427,21 @@
           ${w2 ? `<span class="chess-badge-2">🥈 ${escapeHtml(w2.name)}</span>` : ''}
           ${w3 ? `<span class="chess-badge-3">🥉 ${escapeHtml(w3.name)}</span>` : ''}
         </div>
-        <a class="chess-past-link" href="${escapeHtml(m.link)}" target="_blank" rel="noopener">查看结果 →</a>
+        <a class="chess-past-link" data-match-index="${m.matchIndex}" href="${escapeHtml(m.link)}" target="_blank" rel="noopener">查看结果 →</a>
       </div>`;
   }
 
-  /* ---------- 渲染：排行榜（自动计算，仅当前赛季） ---------- */
+  /* ---------- 渲染：排行榜（跟随赛季筛选） ---------- */
   function computeLeaderboard(matches, now, seasonId) {
-    // 排行榜只统计当前赛季（config.current_season 指定）
-    const scoped = seasonId === undefined ? matches : matches.filter((m) => m.ssn === seasonId);
-    const seriesKeys = (SCORING.enabled === false) ? [] : ['all', 'ec', 'pro', 'champions'];
+    const seriesKeys = ['all', 'ec', 'pro', 'champions'];
     const countsWins = {};
     const points = {};
     seriesKeys.forEach((k) => {
       countsWins[k] = new Map();
       points[k] = new Map();
     });
+    if (SCORING.enabled === false) return { countsWins, points };
+    const scoped = seasonId === undefined ? matches : matches.filter((m) => m.ssn === seasonId);
 
     const base = SCORING.base_points || { first: 10, second: 6, third: 4 };
     const weightMap = SCORING.weight_map || { ec: 1, pro: 2, champions: 4 };
@@ -481,6 +482,15 @@
     const season = seasonId === undefined ? CURRENT_SEASON : seasonId;
     const seasonMeta = SEASONS.find((s) => Number(s.id) === season);
     const seasonTag = seasonMeta ? seasonMeta.label : `S${season}`;
+    if (SCORING.enabled === false) {
+      const published = matches.some((m) => m.ssn === season);
+      container.innerHTML = `<div class="chess-empty">
+        <p>${escapeHtml(seasonTag)} · 计分已关闭</p>
+        ${published ? `<button type="button" class="chess-lb-btn" data-show-season="${season}">查看赛程与赛果</button>`
+          : `<p>尚无已发布赛程</p>${historyScheduleLink()}`}
+      </div>`;
+      return;
+    }
     if (!matches.some((m) => m.ssn === season)) {
       container.innerHTML = `<div class="chess-empty">
         <p>${escapeHtml(seasonTag)} 尚无已发布赛程</p>
@@ -489,7 +499,7 @@
       </div>`;
       return;
     }
-    const { countsWins, points } = computeLeaderboard(matches, now, seasonId);
+    const { countsWins, points } = computeLeaderboard(matches, now, season);
     const seriesLabelMap = { all: '全部', ec: 'E.C.', pro: 'PRO LEAGUE', champions: 'Champions' };
     const availableSeries = ['all', 'ec', 'pro', 'champions'].filter(
       (k) => k === 'all' || (countsWins[k] && countsWins[k].size > 0) || (points[k] && points[k].size > 0)
@@ -586,9 +596,9 @@
     if (!container) return;
     const relevant = [];
     matches.forEach((m) => {
-      if (!m.startTime) return;
-      const isOngoing = m.startTime <= now && (!m.endTime || now < m.endTime);
-      const isUpcoming = m.startTime > now && m.startTime - now < 7 * 24 * 3600 * 1000;
+      const phase = matchPhase(m, now);
+      const isOngoing = phase === 'running';
+      const isUpcoming = phase === 'upcoming' && m.startTime - now < 7 * 24 * 3600 * 1000;
       if (isOngoing || isUpcoming) {
         relevant.push({ m, isOngoing });
       }
@@ -617,22 +627,22 @@
 
     let html = '';
     ongoing.forEach(({ m }) => {
-      html += quickItemHtml(m, true);
+      html += quickItemHtml(m, true, now);
     });
     if (ongoing.length > 0 && upcoming.length > 0) {
       html += '<div class="chess-quick-divider"></div>';
     }
     upcoming.forEach(({ m }) => {
-      html += quickItemHtml(m, false);
+      html += quickItemHtml(m, false, now);
     });
     container.innerHTML = html;
   }
 
-  function quickItemHtml(m, isOngoing) {
+  function quickItemHtml(m, isOngoing, now) {
     const timeStr = m.startTime ? formatDate(m.startTime) : '';
-    const cd = isOngoing ? '' : getCountdown(m.startTime);
+    const cd = isOngoing ? '' : getCountdown(m.startTime, now);
     return `
-      <a href="${escapeHtml(m.link)}" target="_blank" rel="noopener" class="chess-quick-item ${isOngoing ? 'ongoing' : 'upcoming'}">
+      <a data-match-index="${m.matchIndex}" href="${escapeHtml(m.link)}" target="_blank" rel="noopener" class="chess-quick-item ${isOngoing ? 'ongoing' : 'upcoming'}">
         <div class="chess-quick-name">${escapeHtml(m.name || '')}</div>
         <div class="chess-quick-meta">
           <span>🕐 ${timeStr}</span>
@@ -776,6 +786,32 @@
     });
   }
 
+  // 自动刷新会替换节点。按系列和原始比赛索引恢复展开状态与键盘焦点。
+  function refreshSection(container, render) {
+    if (!container) return;
+    const focused = document.activeElement;
+    const restore = focused && container.contains(focused);
+    const expanded = new Set(Array.from(container.querySelectorAll('[data-expanded="true"]'),
+      (btn) => btn.getAttribute('data-target')));
+    render();
+    if (expanded.size) {
+      container.querySelectorAll('.chess-toggle-link').forEach((btn) => {
+        if (expanded.has(btn.getAttribute('data-target'))) btn.click();
+      });
+    }
+    if (!restore) return;
+    const controls = Array.from(container.querySelectorAll('a, button'));
+    for (const key of ['data-target', 'data-match-index', 'data-show-season']) {
+      const value = focused.getAttribute(key);
+      const target = value !== null && controls.find((node) => node.getAttribute(key) === value);
+      if (target) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+    }
+    controls[0]?.focus({ preventScroll: true });
+  }
+
   /* ---------- 主入口 ---------- */
   function init() {
     const root = document.getElementById('chess-app');
@@ -815,10 +851,24 @@
 
     // 规则：由 Jekyll 服务端直接渲染，JS 无需处理
 
-    // 快速信息每分钟更新
-    setInterval(() => {
-      if (quick) renderQuickInfo(quick, normalized, new Date());
-    }, 60000);
+    // 概览每分钟更新；遇到更早的开赛或结束时刻就提前唤醒。
+    // 后台标签页可能错过多个边界，唤醒时按实际时间重新分类。
+    function scheduleRefresh(last) {
+      let delay = 60000;
+      for (const m of normalized) {
+        if (m.startTime > last) delay = Math.min(delay, m.startTime - last);
+        if (m.endTime > last) delay = Math.min(delay, m.endTime - last);
+      }
+      setTimeout(() => {
+        const current = new Date();
+        refreshSection(quick, () => renderQuickInfo(quick, normalized, current));
+        if (normalized.some((m) => m.ssn === activeSeasonFilter && matchPhase(m, last) !== matchPhase(m, current))) {
+          refreshSection(timeline, () => renderTimeline(timeline, normalized, current, activeSeasonFilter));
+        }
+        scheduleRefresh(current);
+      }, delay);
+    }
+    if (normalized.length) scheduleRefresh(now);
   }
 
   if (document.readyState === 'loading') {
