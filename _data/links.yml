@@ -1,62 +1,84 @@
-- title: 校内外均可访问
-  title_en: Accessible anywhere
+- title: 常用服务
+  title_en: Quick links
+  group: shortcuts
+  anchor: 校内外均可访问
+  anchor_en: accessible-anywhere
   buttons:
     - name: ManageBac
       name_en: ManageBac
       url: "https://kcisec.managebac.cn"
-      icon: "fas fa-book"
+      icon: book-open
+      detail: 课程与作业
+      detail_en: Coursework
     - name: PowerSchool
       name_en: PowerSchool
       url: "https://powerschool.kcisec.org.cn/public/"
-      icon: "fas fa-user-graduate"
-    - name: 同桌传 · 文件直传
-      name_en: LAN File Transfer (Chinese)
+      icon: graduation-cap
+      detail: 成绩与考勤
+      detail_en: Grades & attendance
+    - name: 同桌传
+      name_en: File transfer
       url: "https://link.kcisec.site/"
-      icon: "fas fa-exchange-alt"
-    - name: 校务系统
-      name_en: Student Dashboard
-      url: "https://portal.kcisec.com/China"
-      icon: "fas fa-school"
-    - name: 网易企业邮箱
-      name_en: School Email (@kcisg.com)
+      icon: arrow-left-right
+      detail: 文件直传
+      detail_en: In Chinese
+    - name: 校园邮箱
+      name_en: School email
       url: "https://mail.kcisg.com"
-      icon: "fas fa-envelope"
-    - name: 校外订餐系统
-      name_en: Meal Ordering (off campus)
-      url: "https://ordering.kcisec.com/ordering"
-      icon: "fas fa-globe"
-    - name: 肺结核自我筛查系统
-      name_en: Tuberculosis Self-screening
-      url: "https://portal.kcisec.com/login/Account/LogHC"
-      icon: "fas fa-lungs"
-
-- title: 仅校内能访问
-  title_en: Only accessible through school network
-  buttons:
-    - name: 查餐系统
-      name_en: Meal Querying
-      url: "https://ordering.kcisec.com/chaxun.asp"
-      icon: "fas fa-utensils"
-    - name: 订餐系统
-      name_en: Meal Ordering (on campus)
-      url: "https://ordering.kcisec.com/index.asp"
-      icon: "fas fa-shopping-cart"
+      icon: mail
+      detail: 网易企业邮箱
+      detail_en: "@kcisg.com"
 
 - title: 校园打印
-  title_en: Campus Printing
+  group: print
+  title_en: Campus printing
   paperpick_print: true
   anchor: http-网站
   anchor_en: http-websites
-  summary: "需连接校园网络，请按楼栋选择打印入口。"
-  summary_en: "Connect to the school network and choose your building."
+  summary: 连接校园网后，选择所在楼栋。
+  summary_en: "Choose a building on the campus network."
   description: "请先连接校园网络。学校云打印证书尚未更新，教一、教二打印页可能提示“连接不是私密连接”或证书错误。确认地址为 https://192.168.80.60/ 后，点击“高级”→“继续前往 192.168.80.60（不安全）”（不同浏览器措辞可能不同）即可进入。教三使用 http://192.168.80.68/，可能显示“不安全”标记。以上说明仅适用于这里列出的校内打印地址；若没有继续访问选项或仍无法打开，请联系学校 IT 人员。"
   description_en: "Connect to the school network first. The school's printing certificate has not yet been updated, so the Building 1 & 2 page may show a privacy or certificate warning. Check that the address is https://192.168.80.60/, then choose Advanced → Proceed to 192.168.80.60 (unsafe); wording varies by browser. Building 3 uses http://192.168.80.68/ and may show a Not secure label. These instructions apply only to the school printing addresses listed here. If there is no option to proceed or the page still will not open, contact school IT."
   buttons:
-    - name: 云打印(教一&教二)
-      name_en: Printing (Building 1 & 2)
+    - name: 教一、教二
+      name_en: Buildings 1 & 2
       url: "https://192.168.80.60/"
-      icon: "fas fa-print"
-    - name: 云打印(教三)
-      name_en: Printing (Building 3)
+      icon: printer
+    - name: 教三
+      name_en: Building 3
       url: "http://192.168.80.68/"
-      icon: "fas fa-print"
+      icon: printer
+
+- title: 校园用餐
+  title_en: Dining
+  group: dining
+  anchor: 仅校内能访问
+  anchor_en: only-accessible-through-school-network
+  buttons:
+    - name: 查餐系统
+      name_en: Check orders
+      url: "https://ordering.kcisec.com/chaxun.asp"
+      icon: receipt-text
+      campus_only: true
+    - name: 订餐系统
+      name_en: Order a meal
+      url: "https://ordering.kcisec.com/index.asp"
+      icon: shopping-bag
+      campus_only: true
+    - name: 校外订餐
+      name_en: Order off campus
+      url: "https://ordering.kcisec.com/ordering"
+      icon: globe
+
+- title: 更多服务
+  title_en: More services
+  group: more
+  buttons:
+    - name: 校务系统
+      name_en: Student Dashboard
+      url: "https://portal.kcisec.com/China"
+      icon: school
+    - name: 肺结核自我筛查系统
+      name_en: Tuberculosis Self-screening
+      url: "https://portal.kcisec.com/login/Account/LogHC"
+      icon: heart-pulse

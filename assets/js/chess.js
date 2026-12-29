@@ -753,7 +753,7 @@
     const html = document.documentElement;
     const isDark = () => html.getAttribute('data-bs-theme') !== 'light';
     const update = () => {
-      btn.textContent = isDark() ? '☀️ 浅色' : '🌙 深色';
+      btn.textContent = isDark() ? '浅色' : '深色';
       const action = isDark() ? '切换为浅色模式' : '切换为深色模式';
       btn.setAttribute('aria-label', action);
       btn.setAttribute('title', action);

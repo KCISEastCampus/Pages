@@ -2,18 +2,26 @@
 layout: index
 language: zh_CN
 translation_url: /en/app/
-title: 心辅之声平台
-description: "了解心辅之声的学生支持与校园点歌入口，并前往编程猫托管的中文平台。"
+title: 心辅之声
+description: "了解心辅之声的校园点歌、实名交流和私下联系老师的方式。"
 ---
-<div class="app-container">
-  <h1>心辅之声平台</h1>
-
-  <div class="app-section">
-    <h2>心辅之声交流平台</h2>
-    <p>心辅之声交流平台提供心理支持与校园点歌。无论是心理方面的困扰，又或是在校园里遇到问题，都可以在平台上寻求帮助，也可以为校园点一首歌。</p>
-    <p class="note">(平台依旧属于测试阶段，如存在问题尽请谅解。)</p>
-    <p>将前往编程猫托管的中文平台，并在新标签页打开。</p>
-    <a href="https://coco.codemao.cn/editor/player/287912452?channel=h5" class="app-link" target="_blank" rel="noopener noreferrer">进入平台</a>
+<article class="support">
+  <a class="back-link" href="/">{% include icon.html name="arrow-left" %}返回校园导航</a>
+  <h1>心辅之声</h1>
+  <div class="support-choices">
+    <div>
+      {% include icon.html name="music" %}
+      <section><h2>校园点歌</h2><p>可以匿名点歌，也可以使用昵称。</p></section>
+    </div>
+    <div>
+      {% include icon.html name="shield-check" %}
+      <section><h2>实名交流</h2><p>能看到发言或回复的同学也会看到你的真实姓名。请勿在交流区公开个人隐私。</p></section>
+    </div>
+    <div>
+      {% include icon.html name="message-circle-heart" %}
+      <section><h2>单独联系老师</h2><p>进入「我的 → 联系与反馈」。急需帮助时，请直接联系心辅组或班主任。</p></section>
+    </div>
   </div>
-
-</div>
+  <p class="note">请使用本人的学号和八位生日登录。登录遇到问题时，可在登录页提交反馈并保存回执。学生端将在新标签页打开。</p>
+  <a href="https://kcp.kcisec.site/" class="app-link primary-link" target="_blank" rel="noopener noreferrer">进入平台{% include icon.html name="arrow-up-right" %}</a>
+</article>

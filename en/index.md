@@ -6,38 +6,39 @@ title: Campus Resources
 description: "Find ManageBac, PowerSchool, campus services, A-level learning resources and Voice of Support."
 ---
 
-# Featured Campus Resources
-
-<div class="featured-resources">
-  <a href="https://academic.kcisec.site/" class="featured-card featured-card--academic" target="_blank" rel="noopener noreferrer" aria-label="A-level Homepage: A-level courses and learning resources (new tab)">
-    <div class="featured-icon"><i class="fas fa-school" aria-hidden="true"></i></div>
-    <div class="featured-title">A-level Homepage</div>
-    <div class="featured-desc">A-level courses and learning resources</div>
-  </a>
-  <a id="paperpick-featured" class="featured-card featured-card--paperpick" href="https://paperpick.app/?utm_source=pages&amp;utm_medium=referral&amp;utm_content=featured" target="_blank" rel="noopener noreferrer" aria-label="PaperPick · Past questions and mark schemes for 8 OxfordAQA subjects (opens in a new tab)">
-    <div class="featured-icon" aria-hidden="true">
-      <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M6 17H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h11m-6 4h7l5 5v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm7 0v5h5"/>
-        <path d="m11.5 16 2 2 4-4"/>
-      </svg>
+<div class="portal-grid">
+  {% include quick-links.html group="shortcuts" %}
+  <section class="group resources" aria-labelledby="featured-campus-resources">
+    <h2 id="featured-campus-resources">Learning and support</h2>
+    <div class="featured-resources">
+      <a href="https://academic.kcisec.site/" class="featured-card featured-card--academic" target="_blank" rel="noopener noreferrer" aria-label="A-level courses and study resources (new tab)">
+        {% include icon.html name="library-big" %}
+        <span class="feature-copy">
+          <strong>A-level courses</strong>
+          <span>Subject guides and study resources</span>
+        </span>
+        {% include icon.html name="arrow-up-right" %}
+      </a>
+      <a id="paperpick-featured" class="featured-card featured-card--paperpick" href="https://paperpick.app/?utm_source=pages&amp;utm_medium=referral&amp;utm_content=featured" target="_blank" rel="noopener noreferrer" aria-label="PaperPick · Past questions and mark schemes for 8 OxfordAQA subjects (opens in a new tab)">
+        <span class="feature-copy">
+          <strong class="paperpick-heading">
+            <img class="pp-light" src="/assets/images/paperpick.svg" width="121" height="20" alt="PaperPick">
+            <img class="pp-dark" src="/assets/images/paperpick-dark.svg" width="121" height="20" alt="PaperPick">
+          </strong>
+          <span>Past papers and mark schemes for 8 OxfordAQA subjects</span>
+          <span id="paperpick-offer" hidden data-paperpick-offer="KCIS students get {days} days of Plus on first sign-up with a school email"></span>
+        </span>
+        {% include icon.html name="arrow-up-right" %}
+      </a>
+      <a href="/en/app/" class="featured-card featured-card--support">
+        {% include icon.html name="message-circle-heart" %}
+        <span class="feature-copy">
+          <strong>Voice of Support</strong>
+          <span>Student support and song requests</span>
+        </span>
+        {% include icon.html name="arrow-right" %}
+      </a>
     </div>
-    <div class="featured-title">PaperPick</div>
-    <div class="featured-desc">Past questions and mark schemes for 8 OxfordAQA subjects</div>
-    <span id="paperpick-offer" hidden data-paperpick-offer="KCIS students get {days} days of Plus when they first sign up with a school email"></span>
-  </a>
-  <a href="/en/app/" class="featured-card featured-card--support">
-    <div class="featured-icon"><i class="fas fa-comments" aria-hidden="true"></i></div>
-    <div class="featured-title">Voice of Support</div>
-    <div class="featured-desc">Student support and campus song requests</div>
-  </a>
+  </section>
+  {% include quick-links.html group="services" %}
 </div>
-
----
-
-## Frequently Used Links
-
-{% include quick-links.html %}
-
-### Login Help
-
-Use the account recovery or password reset option provided by the relevant system. If you still cannot sign in, contact school IT.

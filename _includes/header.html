@@ -7,21 +7,22 @@
   {% assign other_home = '/' %}
 {% endif %}
 <a class="skip-link" href="#main-content">{{ navibar.skip_content }}</a>
-<nav>
-  <a class="logo-container" href="{{ home_url | relative_url }}">
-    <img src="{{ '/assets/images/school-logo.svg' | relative_url }}" alt="" width="38" height="38" />
-    <span>{{ navibar.title }}</span>
-  </a>
-  <button class="hamburger" type="button" aria-label="{{ navibar.menu }}" aria-expanded="false" aria-controls="nav-links">
-    <span class="line" aria-hidden="true"></span>
-    <span class="line" aria-hidden="true"></span>
-    <span class="line" aria-hidden="true"></span>
-  </button>
-  <div class="links-container" id="nav-links">
-    <button id="theme-toggle-button" type="button" aria-label="{{ navibar.theme_toggle }}" title="{{ navibar.theme_toggle }}" data-dark-label="{{ navibar.dark }}" data-light-label="{{ navibar.light }}" data-dark-action="{{ navibar.dark_action }}" data-light-action="{{ navibar.light_action }}">
-      <i class="fas fa-moon" aria-hidden="true"></i>
-      <span class="theme-toggle-label">{{ navibar.dark }}</span>
+<header class="site-header">
+  <nav class="wrap">
+    <a class="logo-container" href="{{ home_url | relative_url }}">
+      <img src="{{ '/assets/images/school-logo.svg' | relative_url }}" alt="" width="36" height="36">
+      <strong>KCISEC</strong> <span>{{ navibar.wordmark }}</span>
+    </a>
+    <button class="hamburger" type="button" aria-label="{{ navibar.menu }}" aria-expanded="false" aria-controls="nav-links">
+      {% include icon.html name="menu" %}{% include icon.html name="x" %}
     </button>
-    <a id="switch-language-button" href="{{ page.translation_url | default: other_home | relative_url }}" lang="{% if page.language == 'en' %}zh-CN{% else %}en{% endif %}">{{ navibar.switch_language }}</a>
-  </div>
-</nav>
+    <div class="links-container" id="nav-links">
+      <a id="switch-language-button" href="{{ page.translation_url | default: other_home | relative_url }}" lang="{% if page.language == 'en' %}zh-CN{% else %}en{% endif %}" aria-label="{{ navibar.switch_language }}">
+        {% include icon.html name="globe" %}<span>{{ navibar.switch_language }}</span><span class="short-label">{{ navibar.language_code }}</span>
+      </a>
+      <button id="theme-toggle-button" type="button" aria-label="{{ navibar.theme_toggle }}" title="{{ navibar.theme_toggle }}" data-dark-label="{{ navibar.dark }}" data-light-label="{{ navibar.light }}" data-dark-action="{{ navibar.dark_action }}" data-light-action="{{ navibar.light_action }}">
+        {% include icon.html name="moon" %}<span class="theme-toggle-label">{{ navibar.dark }}</span>
+      </button>
+    </div>
+  </nav>
+</header>

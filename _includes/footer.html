@@ -1,24 +1,13 @@
 {% assign footer = lang.footer %}
-<footer>
-  <div class="footer-content">
-    <div class="footer-section">
-      <h3>{{ footer.maintained_by }}</h3>
-      <p><a href="https://github.com/EricStoneChina">EricStoneChina</a></p>
-      <p><a href="mailto:EricStone2009@163.com">{{ footer.feedback }}</a></p>
+<footer class="site-footer">
+  <div class="footer-content wrap">
+    <div class="footer-links">
+      <a href="mailto:EricStone2009@163.com">{% include icon.html name="mail" %}{{ footer.feedback }}</a>
+      <a href="https://github.com/EricStoneChina">{{ footer.maintained_by }} · EricStoneChina</a>
+      <a href="https://github.com/KCISEastCampus/Pages/commits/main/">{{ footer.commit_history }}</a>
     </div>
-    <div class="footer-section">
-      <h3>{{ footer.collaboration_log }}</h3>
-      <p><a href="https://github.com/KCISEastCampus/Pages/commits/main/">{{ footer.commit_history }}</a></p>
-    </div>
-    <div class="footer-section">
-      <h3>{{ footer.about }}</h3>
-      <p>{{ footer.school_rights }}</p>
-    </div>
-    <div class="footer-stats">
-      <img src="https://hitscounter.dev/api/hit?url=kcisec.site&label={{ navibar.title | url_encode }}&icon=broadcast-pin&color=%23198754&message=&style=flat&tz=localtime" alt="{{ footer.visits }}" loading="lazy" height="22">
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <p>&copy; {{ site.time | date: '%Y' }} {{ footer.copyright_org }}. {{ footer.all_rights_reserved }}.</p>
+    <span>&copy; {{ site.time | date: "%Y" }} {{ footer.copyright_org }}</span>
+    <small>{{ footer.school_rights }}</small>
+    {% if jekyll.environment == "production" %}<img src="https://hitscounter.dev/api/hit?url=kcisec.site&label={{ navibar.title | url_encode }}&icon=broadcast-pin&color=%23198754&message=&style=flat&tz=localtime" alt="{{ footer.visits }}" loading="lazy" height="22">{% endif %}
   </div>
 </footer>

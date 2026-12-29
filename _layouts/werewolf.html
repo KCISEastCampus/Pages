@@ -3,23 +3,13 @@
 
 <head>
   {% include head.html %}
-  <link rel="stylesheet" href="/assets/css/werewolf.css?v=20261020-wolf">
+  <link rel="stylesheet" href="/assets/css/werewolf.css?v=20261229-portal">
 </head>
 
 <body class="werewolf-page">
   <div id="wolf-app">
     <!-- ================= 页头 ================= -->
-    <header class="wolf-header">
-      <div class="wolf-header-inner">
-        <div class="wolf-header-left">
-          <a class="wolf-back-link" href="/">← 返回首页</a>
-          <h1 class="wolf-title">🎭 狼人杀<span class="gold">中控台</span></h1>
-        </div>
-        <div class="wolf-header-right">
-          <button class="wolf-btn ghost" id="wolf-theme" title="切换主题">🌙 深色</button>
-        </div>
-      </div>
-    </header>
+    {% include tool-header.html %}
 
     <main class="wolf-container" id="main-content">
       <p class="wf-save-status" id="wolf-save-status" role="status">进度仅在当前标签页内保存，刷新后可继续；恢复时计时暂停，结束并重置会清除记录。</p>
@@ -43,7 +33,7 @@
     // 由 Jekyll 注入玩法配置（唯一数据源：_data/werewolf.yml）
     window.WEREWOLF_DATA = {{ site.data.werewolf | jsonify }};
   </script>
-  <script src="/assets/js/werewolf.js?v=20261028-usability"></script>
+  <script src="/assets/js/werewolf.js?v=20261229-portal"></script>
 </body>
 
 </html>

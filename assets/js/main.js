@@ -22,13 +22,7 @@ function initNavigation() {
   links.addEventListener('click', (event) => {
     if (event.target.closest('a')) setExpanded(false);
   });
-  window.matchMedia('(max-width: 768px)').addEventListener('change', () => setExpanded(false));
-}
-
-function load_ui_toggle_btn(current_language) {
-  // DEPRECATED: UI toggle feature has been removed
-  const btn = document.getElementById('ui-toggle-button');
-  if (!btn) return;
+  window.matchMedia('(max-width: 349px)').addEventListener('change', () => setExpanded(false));
 }
 
 function init_theme_toggle_btn() {
@@ -36,7 +30,7 @@ function init_theme_toggle_btn() {
   const theme_button = document.getElementById('theme-toggle-button');
   if (!theme_button) return;
 
-  const theme_icon = theme_button.querySelector('i');
+  const theme_icon = theme_button.querySelector('use');
   const theme_label = theme_button.querySelector('.theme-toggle-label');
 
   function get_preferred_theme() {
@@ -58,12 +52,10 @@ function init_theme_toggle_btn() {
   function update_theme_button_status() {
     if (!theme_icon || !theme_label) return;
     if (is_dark_theme()) {
-      theme_icon.classList.remove('fa-moon');
-      theme_icon.classList.add('fa-sun');
+      theme_icon.setAttribute('href', '/assets/images/icons.svg#sun');
       theme_label.textContent = theme_button.dataset.lightLabel;
     } else {
-      theme_icon.classList.remove('fa-sun');
-      theme_icon.classList.add('fa-moon');
+      theme_icon.setAttribute('href', '/assets/images/icons.svg#moon');
       theme_label.textContent = theme_button.dataset.darkLabel;
     }
     const action = is_dark_theme() ? theme_button.dataset.lightAction : theme_button.dataset.darkAction;
@@ -91,15 +83,6 @@ function init_theme_toggle_btn() {
   });
 }
 
-/* Hero initialization functions - deprecated but kept for compatibility */
-function initHeroCardsAnimation() {
-  // No longer needed with simplified hero
-}
-
-function initHeroAutoHide() {
-  // No longer needed with simplified hero
-}
-
 /* ========================================
    Scroll-to-Top Button
    ======================================== */
@@ -109,7 +92,7 @@ function initScrollToTop() {
   const label = document.documentElement.lang.startsWith('en') ? 'Back to top' : '回到顶部';
   btn.setAttribute('aria-label', label);
   btn.setAttribute('title', label);
-  btn.innerHTML = '<i class="fas fa-arrow-up" aria-hidden="true"></i>';
+  btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="/assets/images/icons.svg#arrow-up"></use></svg>';
   document.body.appendChild(btn);
 
   // 页面内容不足一屏时（无滚动空间）不显示“回到顶部”
@@ -142,4 +125,16 @@ document.addEventListener('DOMContentLoaded', function () {
   init_theme_toggle_btn();
   initNavigation();
   initScrollToTop();
+  const today = document.querySelector('.today');
+  if (today) {
+    const format = new Intl.DateTimeFormat(document.documentElement.lang, {
+      timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric', weekday: 'long',
+    });
+    const updateDate = () => {
+      today.querySelector('span').textContent = format.format(new Date()).replace('日星期', '日 星期');
+      today.hidden = false;
+    };
+    updateDate();
+    document.addEventListener('visibilitychange', updateDate);
+  }
 });

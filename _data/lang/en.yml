@@ -1,5 +1,7 @@
 navibar:
   title: KCISEC Navigator
+  wordmark: Navigator
+  language_code: 中
   button_ksvg: KSVG
   button_app: Voice of Support
   button_blog: Blog
@@ -14,9 +16,12 @@ navibar:
   dark_action: Switch to dark mode
   light_action: Switch to light mode
 
+login_title: Login help
+login_help: Use the account recovery or password reset option in the relevant system. If you still cannot sign in, contact school IT.
+on_campus: On campus only
+external: Opens in a new tab
 links_details: Printing access and troubleshooting
-print_paper_title: Printing a revision paper?
-print_paper_detail: Pick topics and export a PDF without answer spaces.
+print_paper_detail: Export a PDF without answer spaces.
 print_paper_action: Open PaperPick
 print_new_tab: ' (opens in a new tab)'
 

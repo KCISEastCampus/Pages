@@ -5,19 +5,15 @@
   {% include head.html %}
 </head>
 
-<body class="legacy">
+<body class="portal legacy">
   {% include header.html %}
-  <main class="page-content box-shadow" id="main-content" tabindex="-1">
+  <main class="page-content" id="main-content" tabindex="-1">
     {{ content }}
   </main>
 
   {% include footer.html %}
 
-  <script src="/assets/js/main.js?v=20261028-usability"></script>
-  <script>
-  load_ui_toggle_btn('{{ page.language }}');
-  if (typeof initHeroAutoHide === 'function') initHeroAutoHide();
-  </script>
+  <script src="/assets/js/main.js?v=20261229-portal"></script>
 </body>
 
 </html>

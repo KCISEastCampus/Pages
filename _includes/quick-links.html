@@ -1,41 +1,65 @@
+{% assign strings = site.data.lang[page.language] %}
 {% for section in site.data.links %}
-{% assign section_title = section.title %}
-{% assign section_description = section.description %}
-{% assign section_summary = section.summary %}
-{% assign section_anchor = section.anchor %}
+{% if include.group == 'shortcuts' and section.group != 'shortcuts' %}{% continue %}{% endif %}
+{% if include.group == 'services' and section.group == 'shortcuts' %}{% continue %}{% endif %}
+{% assign heading = section.title %}
+{% assign summary = section.summary %}
+{% assign description = section.description %}
+{% assign anchor = section.anchor %}
 {% if page.language == 'en' %}
-  {% assign section_title = section.title_en %}
-  {% assign section_description = section.description_en %}
-  {% assign section_summary = section.summary_en %}
-  {% assign section_anchor = section.anchor_en %}
+  {% assign heading = section.title_en %}
+  {% assign summary = section.summary_en %}
+  {% assign description = section.description_en %}
+  {% assign anchor = section.anchor_en %}
 {% endif %}
-<h3 id="{{ section_anchor | default: section_title | slugify }}">{{ section_title | escape }}</h3>
-{% if section_summary %}<p>{{ section_summary | escape }}</p>{% elsif section_description %}<p>{{ section_description | escape }}</p>{% endif %}
-<div class="button-grid">
-  {% for button in section.buttons %}
-  <a href="{{ button.url | escape }}" class="button-link" target="_blank" rel="noopener noreferrer">
-    <i class="{{ button.icon }}" aria-hidden="true"></i>
-    <span>{% if page.language == 'en' %}{{ button.name_en | escape }}{% else %}{{ button.name | escape }}{% endif %}</span>
-  </a>
-  {% endfor %}
-</div>
-{% if section.paperpick_print %}
-{% assign print_lang = site.data.lang[page.language] %}
-<aside id="paperpick-print" class="print-practice" aria-labelledby="print-practice-title">
-  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M5 3h10l4 4v14H5zM14 3v5h5M8 14l2.5 2.5L16 11"/>
-  </svg>
-  <div>
-    <strong id="print-practice-title">{{ print_lang.print_paper_title | escape }}</strong>
-    <span>{{ print_lang.print_paper_detail | escape }}</span>
+<section class="group group--{{ section.group }}" aria-labelledby="{{ anchor | default: section.group }}">
+  {% if section.group == 'shortcuts' and page.layout != 'legacy' %}
+  <div class="section-heading" id="{% if page.language == 'en' %}frequently-used-links{% else %}常用链接{% endif %}">
+    <h1 id="{{ anchor | default: section.group }}">{{ heading }}</h1>
+    <time class="today" hidden>{% include icon.html name="calendar-days" %}<span></span></time>
   </div>
-  <a href="https://paperpick.app/start/?track=alevel&amp;lesson_lang={% if page.language == 'en' %}en{% else %}zh{% endif %}&amp;utm_source=pages&amp;utm_medium=referral&amp;utm_content=print" target="_blank" rel="noopener noreferrer" aria-label="{{ print_lang.print_paper_action | escape }}{{ print_lang.print_new_tab | escape }}">{{ print_lang.print_paper_action | escape }} <span aria-hidden="true">↗</span></a>
-</aside>
-{% endif %}
-{% if section_summary and section_description %}
-<details class="link-help">
-  <summary>{{ site.data.lang[page.language].links_details }}</summary>
-  <p>{{ section_description | escape }}</p>
-</details>
-{% endif %}
+  {% else %}
+  <h2 id="{{ anchor | default: section.group }}">
+    {% if section.group == 'print' %}{% include icon.html name="printer" %}{% endif %}
+    {% if section.group == 'dining' %}{% include icon.html name="utensils" %}{% endif %}
+    {{ heading }}
+  </h2>
+  {% endif %}
+  {% if summary %}<p class="summary">{{ summary | escape }}</p>{% endif %}
+  <div class="button-grid">
+    {% for button in section.buttons %}
+    {% assign title = button.name %}
+    {% assign detail = button.detail %}
+    {% if page.language == 'en' %}
+      {% assign title = button.name_en %}
+      {% assign detail = button.detail_en %}
+    {% endif %}
+    <a href="{{ button.url | escape }}" class="button-link" target="_blank" rel="noopener noreferrer">
+      {% unless section.group == 'print' %}<span class="service-icon">{% include icon.html name=button.icon %}</span>{% endunless %}
+      <span class="service-name">{{ title | escape }}{% if detail %}<small>{{ detail | escape }}</small>{% endif %}</span>
+      {% if button.campus_only %}<span class="restriction">{{ strings.on_campus }}</span>{% endif %}
+      {% include icon.html name="arrow-up-right" %}<span class="sr-only">{{ strings.external }}</span>
+    </a>
+    {% endfor %}
+    {% if section.group == 'more' and page.layout != 'legacy' %}
+    <details class="login-help" id="{% if page.language == 'en' %}login-help{% else %}密码说明{% endif %}">
+      <summary>{% include icon.html name="circle-help" %}{{ strings.login_title }}{% include icon.html name="chevron-down" %}</summary>
+      <p>{{ strings.login_help }}</p>
+    </details>
+    {% endif %}
+  </div>
+  {% if summary and description %}
+  <details class="link-help">
+    <summary>{% include icon.html name="chevron-down" %}{{ strings.links_details }}</summary>
+    <p>{{ description | escape }}</p>
+  </details>
+  {% endif %}
+  {% if section.paperpick_print %}
+  {% assign print_lang = strings %}
+  <aside id="paperpick-print" class="print-practice">
+    <a href="https://paperpick.app/start/?track=alevel&amp;lesson_lang={% if page.language == 'en' %}en{% else %}zh{% endif %}&amp;utm_source=pages&amp;utm_medium=referral&amp;utm_content=print" target="_blank" rel="noopener noreferrer" aria-label="{{ print_lang.print_paper_action | escape }}{{ print_lang.print_new_tab | escape }}"><img src="/assets/images/paperpick-app.png" alt="" width="18" height="18">{{ print_lang.print_paper_action | escape }}{% include icon.html name="arrow-up-right" %}</a>
+    <span>{{ print_lang.print_paper_detail | escape }}</span>
+  </aside>
+  {% endif %}
+</section>
 {% endfor %}

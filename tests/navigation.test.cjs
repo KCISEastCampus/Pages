@@ -18,6 +18,32 @@ test('both portals offer a direct and attributed PaperPick link between the two 
   }
 });
 
+test('both portals show shortcuts first and include the two local PaperPick wordmarks and live offer', () => {
+  for (const file of ['index.md', 'en/index.md']) {
+    const html = read(file);
+    const start = html.indexOf('id="paperpick-featured"');
+    const shortcuts = html.indexOf('group="shortcuts"');
+    assert(shortcuts >= 0 && shortcuts < start && start < html.indexOf('group="services"'));
+    const card = html.slice(start, html.indexOf('</a>', start));
+    assert.match(card, /class="pp-light" src="\/assets\/images\/paperpick\.svg"/);
+    assert.match(card, /class="pp-dark" src="\/assets\/images\/paperpick-dark\.svg"/);
+    assert.match(card, /hidden data-paperpick-offer="[^"]*\{days\}/);
+  }
+  for (const name of ['paperpick.svg', 'paperpick-dark.svg']) {
+    assert.match(read('assets/images/' + name), /<svg\b/);
+  }
+});
+
+test('the print shortcut keeps the PaperPick app icon after the printing help', () => {
+  const template = read('_includes/quick-links.html');
+  const help = template.indexOf('class="link-help"');
+  const print = template.indexOf('id="paperpick-print"');
+  assert(help >= 0 && help < print);
+  assert.match(template.slice(print), /<img src="\/assets\/images\/paperpick-app\.png" alt=""/);
+  const icon = readFileSync(path.join(__dirname, '..', 'assets/images/paperpick-app.png'));
+  assert.equal(icon.toString('ascii', 1, 4), 'PNG');
+});
+
 test('404 back link falls back to its home URL without history and uses back when available', () => {
   const template = read('_layouts/404.html');
   assert.match(template, /href="\/" class="error-btn" id="error-back"/);
@@ -132,7 +158,7 @@ test('portal theme names the next action in both languages and tolerates unavail
       button.dataset = language === 'zh'
         ? { darkLabel: '深色', lightLabel: '浅色', darkAction: '切换为深色模式', lightAction: '切换为浅色模式' }
         : { darkLabel: 'Dark', lightLabel: 'Light', darkAction: 'Switch to dark mode', lightAction: 'Switch to light mode' };
-      button.querySelector = (selector) => selector === 'i' ? icon : label;
+      button.querySelector = (selector) => selector === 'use' ? icon : label;
       const document = { ...element(), documentElement: html, getElementById: () => button };
       let saved;
       const localStorage = { setItem(key, value) {
@@ -145,13 +171,13 @@ test('portal theme names the next action in both languages and tolerates unavail
       context.init_theme_toggle_btn();
       assert.equal(label.textContent, button.dataset.lightLabel);
       assert.equal(button.getAttribute('aria-label'), button.dataset.lightAction);
-      assert.equal(icon.classList.contains('fa-sun'), true);
+      assert.equal(icon.getAttribute('href'), '/assets/images/icons.svg#sun');
       button.listeners.click();
       assert.equal(html.getAttribute('data-bs-theme'), 'light');
       assert.equal(label.textContent, button.dataset.darkLabel);
       assert.equal(button.getAttribute('aria-label'), button.dataset.darkAction);
       assert.equal(button.getAttribute('title'), button.dataset.darkAction);
-      assert.equal(icon.classList.contains('fa-moon'), true);
+      assert.equal(icon.getAttribute('href'), '/assets/images/icons.svg#moon');
       assert.equal(saved, blocked ? undefined : 'light');
     }
   }
@@ -173,7 +199,7 @@ test('chess theme uses the same next-action labels and saves the selected theme'
   assert.equal(button.getAttribute('aria-label'), '切换为深色模式');
   button.listeners.click();
   assert.equal(html.getAttribute('data-bs-theme'), 'dark');
-  assert.equal(button.textContent, '☀️ 浅色');
+  assert.equal(button.textContent, '浅色');
   assert.equal(button.getAttribute('aria-label'), '切换为浅色模式');
   assert.equal(saved, 'dark');
 });
@@ -205,7 +231,7 @@ test('the campus printing group keeps both building links and offers a separate 
   assert.equal((sections.match(/paperpick_print: true/g) || []).length, 1);
   const printing = sections.split('- title: 校园打印')[1].split('\n- title:')[0];
   assert.match(printing, /paperpick_print: true/);
-  assert.equal((printing.match(/fas fa-print/g) || []).length, 2);
+  assert.equal((printing.match(/icon: printer/g) || []).length, 2);
   const template = read('_includes/quick-links.html');
   assert(template.indexOf('id="paperpick-print"') > template.indexOf('{% endfor %}'));
   assert.match(template, /{% if section\.paperpick_print %}[\s\S]*id="paperpick-print"/);

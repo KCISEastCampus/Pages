@@ -131,7 +131,7 @@ test('werewolf theme names the next action consistently and preserves the shared
   assert.equal(attrs['aria-label'], '切换为深色模式');
   listeners.click();
   assert.equal(theme, 'dark');
-  assert.equal(themeButton.textContent, '☀️ 浅色');
+  assert.equal(themeButton.textContent, '浅色');
   assert.equal(attrs['aria-label'], '切换为浅色模式');
   assert.equal(attrs.title, '切换为浅色模式');
   assert.equal(themeStorage.getItem('site-theme'), 'dark');

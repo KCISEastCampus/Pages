@@ -16,6 +16,4 @@ translation_url: /en/
 - [A-level 课程与学习资源](https://academic.kcisec.site/)
 - [心辅之声平台](/app/)
 
-## 常用服务
-
 {% include quick-links.html %}
