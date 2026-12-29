@@ -19,6 +19,19 @@
   </a>
   {% endfor %}
 </div>
+{% if section.paperpick_print %}
+{% assign print_lang = site.data.lang[page.language] %}
+<aside id="paperpick-print" class="print-practice" aria-labelledby="print-practice-title">
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 3h10l4 4v14H5zM14 3v5h5M8 14l2.5 2.5L16 11"/>
+  </svg>
+  <div>
+    <strong id="print-practice-title">{{ print_lang.print_paper_title | escape }}</strong>
+    <span>{{ print_lang.print_paper_detail | escape }}</span>
+  </div>
+  <a href="https://paperpick.app/start/?track=alevel&amp;lesson_lang={% if page.language == 'en' %}en{% else %}zh{% endif %}&amp;utm_source=pages&amp;utm_medium=referral&amp;utm_content=print" target="_blank" rel="noopener noreferrer" aria-label="{{ print_lang.print_paper_action | escape }}{{ print_lang.print_new_tab | escape }}">{{ print_lang.print_paper_action | escape }} <span aria-hidden="true">↗</span></a>
+</aside>
+{% endif %}
 {% if section_summary and section_description %}
 <details class="link-help">
   <summary>{{ site.data.lang[page.language].links_details }}</summary>

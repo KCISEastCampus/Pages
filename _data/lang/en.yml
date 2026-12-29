@@ -15,6 +15,10 @@ navibar:
   light_action: Switch to light mode
 
 links_details: Printing access and troubleshooting
+print_paper_title: Printing a revision paper?
+print_paper_detail: Pick topics and export a PDF without answer spaces.
+print_paper_action: Open PaperPick
+print_new_tab: ' (opens in a new tab)'
 
 description: "Campus services, A-level learning resources and student support for KCISEC students."
 

@@ -6,6 +6,18 @@ const vm = require('node:vm');
 
 const read = (file) => readFileSync(path.join(__dirname, '..', file), 'utf8');
 
+test('both portals offer a direct and attributed PaperPick link between the two existing cards', () => {
+  for (const file of ['index.md', 'en/index.md']) {
+    const html = read(file);
+    assert.deepEqual([...html.matchAll(/featured-card--([a-z]+)/g)].map(m => m[1]), ['academic', 'paperpick', 'support']);
+    const card = html.match(/<a [^>]*featured-card--paperpick[^>]*>/)[0];
+    const url = new URL(card.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&'));
+    assert.equal(url.origin + url.pathname, 'https://paperpick.app/');
+    assert.deepEqual(Object.fromEntries(url.searchParams), {utm_source: 'pages', utm_medium: 'referral', utm_content: 'featured'});
+    assert.match(card, /rel="noopener noreferrer"/);
+  }
+});
+
 test('404 back link falls back to its home URL without history and uses back when available', () => {
   const template = read('_layouts/404.html');
   assert.match(template, /href="\/" class="error-btn" id="error-back"/);
@@ -186,4 +198,21 @@ test('back-to-top uses the page language and rechecks reduced motion on click', 
   button.listeners.click(); assert.equal(scrolled.behavior, 'instant');
   reduced = false;
   button.listeners.click(); assert.equal(scrolled.behavior, 'smooth');
+});
+
+test('the campus printing group keeps both building links and offers a separate A-level export path', () => {
+  const sections = read('_data/links.yml');
+  assert.equal((sections.match(/paperpick_print: true/g) || []).length, 1);
+  const printing = sections.split('- title: 校园打印')[1].split('\n- title:')[0];
+  assert.match(printing, /paperpick_print: true/);
+  assert.equal((printing.match(/fas fa-print/g) || []).length, 2);
+  const template = read('_includes/quick-links.html');
+  assert(template.indexOf('id="paperpick-print"') > template.indexOf('{% endfor %}'));
+  assert.match(template, /{% if section\.paperpick_print %}[\s\S]*id="paperpick-print"/);
+  assert.match(template, /href="https:\/\/paperpick\.app\/start\/\?track=alevel&amp;lesson_lang=.*utm_source=pages&amp;utm_medium=referral&amp;utm_content=print" target="_blank" rel="noopener noreferrer"/);
+  for (const lang of ['zh_CN', 'en']) {
+    const copy = read('_data/lang/' + lang + '.yml');
+    assert.match(copy, /print_paper_action: .*PaperPick/);
+    assert.match(copy, lang === 'en' ? /PDF without answer spaces/ : /另纸作答/);
+  }
 });

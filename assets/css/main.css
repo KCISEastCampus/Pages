@@ -275,6 +275,49 @@ nav .links-container {
 .page-content p { color: var(--text-muted); line-height: 1.7; }
 .page-content > p { margin: 0.8rem 0; }
 
+/* A secondary action beneath the two campus printing links. */
+.print-practice {
+  --print-ink: #b8ccff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .8rem;
+  padding: .75rem 1rem;
+  margin: -.6rem 0 .4rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-row);
+  border: 1px solid var(--line);
+  color: var(--text-soft);
+  font-size: .92rem;
+  line-height: 1.55;
+  scroll-margin-top: min(45vh, 21rem);
+}
+:root[data-bs-theme="light"] .print-practice { --print-ink: #284ea2; }
+.print-practice svg { flex: 0 0 auto; color: var(--print-ink); }
+.print-practice div { flex: 1 1 22rem; }
+.print-practice strong { font-weight: 650; color: var(--text); margin-right: .25em; }
+.print-practice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: .4rem;
+  color: var(--print-ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+.print-practice a:is(:focus-visible, :hover) { color: var(--print-ink); text-decoration: underline; text-underline-offset: .2em; }
+.print-practice a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .print-practice { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .print-practice strong { display: block; margin-bottom: .2rem; }
+  .print-practice a { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 360px) {
+  .print-practice { grid-template-columns: minmax(0, 1fr); }
+  .print-practice svg { display: none; }
+  .print-practice a { grid-column: 1; }
+}
+
 .link-help { margin-top: 0.75rem; }
 .link-help summary { min-height: 44px; padding: 0.65rem 0; color: var(--text-soft); cursor: pointer; }
 .link-help summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
@@ -310,7 +353,7 @@ nav .links-container {
 /* ---------- 精选资源卡 ---------- */
 .featured-resources {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin: 1.1rem 0 1.8rem;
 }
@@ -345,6 +388,37 @@ nav .links-container {
   border-color: rgba(83, 69, 132, 0.14);
   color: #302747;
 }
+.featured-card--paperpick {
+  scroll-margin-top: min(35vh, 15rem);
+  --pp-title: #e2efff;
+  --pp-detail: #bdcff1;
+  --pp-line: rgba(168, 206, 255, 0.24);
+  background: linear-gradient(130deg, #172e4c, #1d406a);
+  border-color: var(--pp-line);
+}
+:root[data-bs-theme="light"] .featured-card--paperpick {
+  --pp-title: #123866;
+  --pp-detail: #30547b;
+  --pp-line: rgba(36, 98, 166, 0.19);
+  background: linear-gradient(130deg, #edf5ff, #dfedff);
+}
+.featured-card--paperpick .featured-title,
+.featured-card--paperpick .featured-icon,
+.featured-card.featured-card--paperpick::after { color: var(--pp-title); }
+.featured-card--paperpick .featured-desc { color: var(--pp-detail); }
+.featured-card--paperpick [data-paperpick-offer]:not([hidden]) {
+  align-self: flex-start;
+  margin-top: .3rem;
+  border-top: 1px solid var(--pp-line);
+  padding-top: .48rem;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--pp-title);
+}
+.featured-card--paperpick .featured-icon,
+.featured-card.featured-card--paperpick::before { border-color: var(--pp-line); }
+.featured-card.featured-card--paperpick:hover { border-color: var(--pp-detail); }
 .featured-card--support {
   background:
     radial-gradient(ellipse at top right, rgba(54, 203, 184, 0.10), transparent 75%),
@@ -379,7 +453,7 @@ nav .links-container {
   color: #ffffff;
 }
 .featured-card > * { position: relative; }
-.featured-card--academic .featured-title { font-size: clamp(1.65rem, 3vw, 2.2rem); }
+.featured-resources .featured-title { font-size: clamp(1.15rem, 1.85vw, 1.45rem); line-height: 1.35; }
 :root[data-bs-theme="light"] .featured-card--academic .featured-title { color: #302747; }
 :root[data-bs-theme="light"] .featured-card--academic .featured-desc { color: #58526b; }
 :root[data-bs-theme="light"] .featured-card--academic .featured-icon {
@@ -393,7 +467,7 @@ nav .links-container {
   border-color: rgba(83, 69, 132, 0.36);
   color: #302747;
 }
-.featured-card--support .featured-title { font-size: 1.15rem; color: var(--text); }
+.featured-card--support .featured-title { color: var(--text); }
 .featured-card--support .featured-desc { color: var(--text-muted); }
 .featured-card--support .featured-icon { color: var(--text-soft); border-color: var(--line); }
 .featured-card--support::before { content: none; }
@@ -711,7 +785,7 @@ body.legacy nav .logo-container img { height: 3rem; }
   .featured-resources { grid-template-columns: 1fr; }
   .featured-card { min-height: 112px; padding: 1rem; gap: 0.2rem; }
   .featured-icon { width: 32px; height: 32px; font-size: 1rem; margin-bottom: 0.25rem; }
-  .featured-card--academic .featured-title { font-size: 1.3rem; }
+  .featured-resources .featured-title { font-size: 1.18rem; }
   .featured-card::after { top: 1rem; right: 1rem; }
   .button-grid { grid-template-columns: 1fr 1fr; }
   .app-container { padding: 0.6rem 0 1.8rem; }

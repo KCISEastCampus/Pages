@@ -15,6 +15,10 @@ navibar:
   light_action: 切换为浅色模式
 
 links_details: 打印访问与故障说明
+print_paper_title: 需要打印复习卷？
+print_paper_detail: 按考点选题，导出 PDF 时可选「另纸作答」节省纸张。
+print_paper_action: 用 PaperPick 组卷
+print_new_tab: （新标签页）
 
 description: "KCISEC 校园网站提供校园服务、A-level 学习资源和学生支持入口。"
 
