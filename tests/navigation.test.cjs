@@ -44,27 +44,53 @@ test('the print shortcut keeps the PaperPick app icon after the printing help', 
   assert.equal(icon.toString('ascii', 1, 4), 'PNG');
 });
 
-test('404 back link falls back to its home URL without history and uses back when available', () => {
+test('404 puts the matching home first and only offers Back for usable same-site history', () => {
   const template = read('_layouts/404.html');
-  assert.match(template, /href="\/" class="error-btn" id="error-back"/);
+  assert.match(template, /<a id="error-home-zh" href="\/" class="error-btn primary"[^>]*>[^<]*<span>中文首页/);
+  assert.match(template, /<a id="error-home-en" href="\/en\/" class="error-btn"[^>]*>[^<]*<span>English home/);
+  assert.match(template, /<button [^>]*id="error-back"[^>]* hidden>[^<]*<span>返回上页/);
   const script = template.match(/<script id="error-navigation">([\s\S]*?)<\/script>/)[1];
-  for (const [length, referrer, shouldGoBack] of [
-    [1, '', false],
-    [2, '', false],
-    [2, 'https://other.example/', false],
-    [2, 'https://campus.example/old/', true],
+  const origin = 'https://campus.example';
+  for (const [pathname, home, length, referrer, showBack, canGoBack] of [
+    ['/missing', '/', 1, '', false],
+    ['/en/missing', '/en/', 2, '', false],
+    ['/en', '/en/', 2, 'https://other.example/', false],
+    ['/english', '/', 2, 'invalid', false],
+    ['/missing', '/', 1, origin + '/old/', false],
+    ['/missing', '/', 2, origin + '/missing', false],
+    ['/en/missing', '/en/', 2, origin + '/en/', false, false],
+    ['/missing', '/', 2, origin + '/old/', true],
+    ['/en/missing', '/en/', 2, origin + '/en/app/', true, true],
   ]) {
-    let click;
-    let prevented = false;
-    let wentBack = false;
+    const zh = element({ href: '/' });
+    const en = element({ href: '/en/' });
+    const homes = [zh, en];
+    zh.classList.add('primary');
+    zh.before = node => homes.unshift(...homes.splice(homes.indexOf(node), 1));
+    const label = { textContent: '返回上页' };
+    const back = { ...element(), hidden: true, querySelector: () => label };
+    const controls = { 'error-home-zh': zh, 'error-home-en': en, 'error-back': back };
+    let calls = 0;
     vm.runInNewContext(script, {
-      document: { referrer, getElementById: () => ({ addEventListener(type, callback) { click = callback; } }) },
-      window: { location: { origin: 'https://campus.example' }, history: { length, back() { wentBack = true; } } },
+      document: { referrer, getElementById: id => controls[id] },
+      window: {
+        location: { origin, pathname },
+        history: { length, back() { calls++; } },
+        navigation: canGoBack === undefined ? undefined : { canGoBack },
+      },
       URL,
     });
-    click({ preventDefault() { prevented = true; } });
-    assert.equal(prevented, shouldGoBack);
-    assert.equal(wentBack, shouldGoBack);
+    assert.deepEqual(homes.map(node => node.attrs.href), home === '/' ? ['/', '/en/'] : ['/en/', '/']);
+    assert.deepEqual(homes.map(node => node.classList.contains('primary')), [true, false]);
+    assert.equal(back.hidden, !showBack);
+    assert.equal(calls, 0);
+    if (showBack) {
+      assert.equal(label.textContent, home === '/' ? '返回上页' : 'Go back');
+      back.listeners.click();
+      assert.equal(calls, 1);
+    } else {
+      assert.equal(back.listeners.click, undefined);
+    }
   }
 });
 function element(attrs = {}) {
@@ -84,17 +110,35 @@ function element(attrs = {}) {
   };
 }
 
-test('mobile navigation closes on Escape, outside click and breakpoint change', () => {
+test('mobile navigation closes on focus leaving in either direction, Escape, outside click and breakpoint change', () => {
   const menu = element({ 'aria-expanded': 'false' });
   const links = element();
   const document = element();
   const viewport = element();
-  menu.closest = () => ({ contains: (target) => target === menu || target === links });
+  const language = element(), theme = element(), logo = element();
+  const nav = [logo, menu, links, language, theme];
+  menu.closest = () => ({ contains: target => nav.includes(target) });
   document.querySelector = () => menu;
   document.getElementById = () => links;
   const context = vm.createContext({ document, window: { matchMedia: () => viewport } });
   vm.runInContext(read('assets/js/main.js'), context);
   context.initNavigation();
+
+  const firstMainLink = element(), skipLink = element();
+  for (const [inside, outside] of [
+    [[menu, language, theme], firstMainLink],
+    [[theme, language, menu, logo], skipLink],
+  ]) {
+    menu.listeners.click();
+    for (const target of inside) {
+      document.listeners.focusin({ target });
+      assert.equal(links.classList.contains('active'), true);
+    }
+    document.listeners.focusin({ target: outside });
+    assert.equal(menu.getAttribute('aria-expanded'), 'false');
+    assert.equal(links.classList.contains('active'), false);
+    assert.equal(menu.focused, undefined);
+  }
 
   menu.listeners.click();
   assert.equal(menu.getAttribute('aria-expanded'), 'true');
@@ -117,15 +161,12 @@ test('mobile navigation closes on Escape, outside click and breakpoint change', 
 });
 
 test('chess tabs expose one selected panel and support arrow wrapping, Home and End', () => {
-  const names = ['overview', 'schedule', 'rankings', 'rules'];
+  const names = ['schedule', 'rankings', 'rules'];
   const tabs = names.map((name) => element({ 'data-tab': name }));
   const panels = names.map((name) => ({ ...element(), id: `panel-${name}` }));
   const root = { querySelectorAll: (selector) => selector === '.chess-tab' ? tabs : panels };
-  const document = { readyState: 'loading', addEventListener() {} };
-  const window = {};
-  const source = read('assets/js/chess.js').replace(/\}\)\(\);\s*$/, 'window.testTabs = initTabs; })();');
-  vm.runInNewContext(source, { window, document });
-  window.testTabs(root);
+  const { initTabs } = require('../assets/js/chess.js');
+  initTabs(root);
   const selected = (index) => {
     tabs.forEach((tab, i) => {
       assert.equal(tab.getAttribute('aria-selected'), String(i === index));
@@ -144,10 +185,10 @@ test('chess tabs expose one selected panel and support arrow wrapping, Home and 
     tabs[1].listeners.keydown({ key: 'Home', [modifier]: true, preventDefault() { assert.fail('Browser shortcut was intercepted'); } });
     selected(1);
   }
-  press(1, 'End'); selected(3); assert.equal(tabs[3].focused, true);
-  press(3, 'ArrowRight'); selected(0);
-  press(0, 'ArrowLeft'); selected(3);
-  press(3, 'Home'); selected(0);
+  press(1, 'End'); selected(2); assert.equal(tabs[2].focused, true);
+  press(2, 'ArrowRight'); selected(0);
+  press(0, 'ArrowLeft'); selected(2);
+  press(2, 'Home'); selected(0);
 });
 
 test('portal theme names the next action in both languages and tolerates unavailable storage', () => {
@@ -184,33 +225,65 @@ test('portal theme names the next action in both languages and tolerates unavail
 });
 
 test('chess theme uses the same next-action labels and saves the selected theme', () => {
+  assert.match(read('_layouts/chess_v2.html'), /include tool-header\.html[\s\S]*assets\/js\/main\.js/);
+  assert.match(read('_includes/tool-header.html'), /include theme-toggle\.html/);
+  assert.match(read('_includes/header.html'), /include theme-toggle\.html/);
   const html = element({ 'data-bs-theme': 'light' });
   const button = element();
-  const document = { readyState: 'loading', addEventListener() {}, documentElement: html };
-  const window = {};
+  const label = element();
+  button.dataset = { darkLabel: '深色', lightLabel: '浅色', darkAction: '切换为深色模式', lightAction: '切换为浅色模式' };
+  button.querySelector = (selector) => selector === 'use' ? element() : label;
+  const document = { ...element(), documentElement: html, getElementById: () => button };
   let saved;
-  const source = read('assets/js/chess.js').replace(/\}\)\(\);\s*$/, 'window.testTheme = initThemeSync; })();');
-  vm.runInNewContext(source, {
-    window, document,
+  const context = vm.createContext({
+    document,
     localStorage: { setItem(key, value) { assert.equal(key, 'site-theme'); saved = value; } },
-    MutationObserver: class { observe() {} },
   });
-  window.testTheme({ querySelector: () => button });
+  vm.runInContext(read('assets/js/main.js'), context);
+  context.init_theme_toggle_btn();
   assert.equal(button.getAttribute('aria-label'), '切换为深色模式');
   button.listeners.click();
   assert.equal(html.getAttribute('data-bs-theme'), 'dark');
-  assert.equal(button.textContent, '浅色');
+  assert.equal(label.textContent, '浅色');
   assert.equal(button.getAttribute('aria-label'), '切换为浅色模式');
   assert.equal(saved, 'dark');
 });
 
-test('back-to-top uses the page language and rechecks reduced motion on click', () => {
+test('a second tab, a restored page and a system change resync theme without writing it back', () => {
+  const html = element({ 'data-bs-theme': 'light' });
+  const button = element(), icon = element(), label = element();
+  button.dataset = { lightLabel: 'Light', darkLabel: 'Dark', lightAction: 'Use light', darkAction: 'Use dark' };
+  button.querySelector = sel => sel === 'use' ? icon : label;
+  const media = { ...element(), matches: false };
+  const window = { ...element(), matchMedia: () => media };
+  const document = { ...element(), documentElement: html, getElementById: () => button, defaultView: window };
+  let saved = 'dark';
+  const context = vm.createContext({ document, window, localStorage: {
+    getItem: () => saved, setItem() { assert.fail('sync wrote a preference'); }
+  } });
+  vm.runInContext(read('assets/js/main.js'), context);
+  context.init_theme_toggle_btn();
+  window.listeners.storage({ key: 'site-theme' });
+  assert.equal(label.textContent, 'Light');
+  media.listeners.change();
+  assert.equal(html.attrs['data-bs-theme'], 'dark');
+  saved = null;
+  window.listeners.pageshow({ persisted: true });
+  assert.equal(html.attrs['data-bs-theme'], 'light');
+  media.matches = true;
+  media.listeners.change();
+  assert.equal(label.textContent, 'Light');
+});
+
+test('back-to-top focuses main without a second scroll and rechecks reduced motion on click', () => {
   let reduced = true;
   let scrolled;
   const button = element();
+  const main = { tabIndex: -1, focus(options) { this.preventScroll = options.preventScroll; } };
   const document = {
     ...element(), documentElement: { lang: 'en', scrollHeight: 2000 },
     createElement: () => button, body: { appendChild() {} },
+    querySelector(selector) { assert.equal(selector, 'main'); return main; },
   };
   const window = {
     innerHeight: 800, scrollY: 400, addEventListener() {},
@@ -222,8 +295,12 @@ test('back-to-top uses the page language and rechecks reduced motion on click', 
   assert.equal(button.getAttribute('aria-label'), 'Back to top');
   assert.equal(button.classList.contains('visible'), true);
   button.listeners.click(); assert.equal(scrolled.behavior, 'instant');
+  assert.equal(scrolled.top, 0);
+  assert.equal(main.preventScroll, true);
+  main.preventScroll = false;
   reduced = false;
   button.listeners.click(); assert.equal(scrolled.behavior, 'smooth');
+  assert.equal(main.preventScroll, true);
 });
 
 test('the campus printing group keeps both building links and offers a separate A-level export path', () => {

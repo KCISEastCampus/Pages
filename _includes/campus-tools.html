@@ -1,0 +1,7 @@
+{% assign english = false %}
+{% if page.language == 'en' %}{% assign english = true %}{% endif %}
+<nav class="campus-tools" aria-label="{% if english %}More campus tools{% else %}更多校园工具{% endif %}">
+  <a href="/chess.html">{% include icon.html name="trophy" %}{% if english %}Chess league (Chinese){% else %}国际象棋联赛{% endif %}</a>
+  <a href="/werewolf.html">{% include icon.html name="moon" %}{% if english %}Werewolf host (Chinese){% else %}狼人杀中控台{% endif %}</a>
+  <a href="{% if english %}/en{% endif %}/old/">{% include icon.html name="scroll-text" %}{% if english %}Simple view{% else %}简版导航{% endif %}</a>
+</nav>

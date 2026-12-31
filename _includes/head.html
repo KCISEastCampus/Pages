@@ -1,20 +1,22 @@
 <meta charset="UTF-8">
 <script>
-	try {
-		(function () {
-			const saved_theme = localStorage.getItem('site-theme');
-			const prefers_dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-			const theme = saved_theme === 'dark' || saved_theme === 'light' ? saved_theme : (prefers_dark ? 'dark' : 'light');
-			document.documentElement.setAttribute('data-bs-theme', theme);
-		})();
-	} catch (error) {
-		document.documentElement.setAttribute('data-bs-theme', 'dark');
-	}
+	(function () {
+		let theme;
+		try {
+			theme = localStorage.getItem('site-theme');
+		} catch (error) {
+			// Storage can be blocked. Follow the same system preference as a first visit.
+		}
+		if (theme !== 'dark' && theme !== 'light') {
+			theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+		}
+		document.documentElement.setAttribute('data-bs-theme', theme);
+	})();
 </script>
 {% assign page_lang = site.data.lang[page.language] | default: site.data.lang.zh_CN %}
 <title>{% if page.title and page.title != '校园导航' %}{{ page.title | escape }} | {% endif %}{{ page_lang.navibar.title }}</title>
 <meta name="description" content="{{ page.description | default: page_lang.description | escape }}">
 <link rel="shortcut icon" href="/assets/favicon.ico">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}?v=20261229-portal">
+<link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}?v=20261231">
 <link rel="stylesheet" href="/assets/css/tables.css">

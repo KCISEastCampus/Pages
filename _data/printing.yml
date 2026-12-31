@@ -1,0 +1,52 @@
+# Date of the local link configuration check only. No live printer was tested.
+links_checked: "2026-12-31"
+
+zh_CN:
+  title: 打印助手
+  subtitle: 按楼栋查看步骤
+  building_label: 选择楼栋
+  stage_label: 选择当前阶段
+  stages:
+    connect: 连接准备
+    upload: 上传
+    collect: 取件
+    trouble: 故障
+  b12:
+    notice: 仅限校园网。HTTPS 页面如有证书警告，请关闭页面，不要登录或上传。
+    connect: 校外请等到返校。连上校园网后，点上方「教一、教二」。确认页面安全打开后，再看「上传」说明。
+    upload: 核对楼栋、文件和页码。确认连接安全后，按打印页提示提交一次。若没有成功提示，请先找学校 IT 核实，避免重复打印。
+    collect: 看看提交结果里有没有取件说明。如果没有说明或没拿到打印件，请把楼栋和提交时间告诉学校 IT，先别重复打印。
+    trouble: 页面打不开时，先核对校园网和楼栋。如有安全警告或问题持续，请向学校 IT 说明楼栋、时间和报错，无需提供密码或文件。
+  b3:
+    notice: 教三的 HTTP 入口没有加密。即使已连校园网，也不要登录或上传文件。
+    connect: 校外请等到返校。在校请先向学校 IT 确认教三可用的安全提交方式。遇到安全警告请关闭页面。
+    upload: 先把文件保留在设备上，核对文件版本和页码。请学校 IT 确认安全的提交方式后，再按其指引操作。
+    collect: 如果已经提交，请向学校 IT 说明楼栋和提交时间，确认任务状态与取件方式。不要在 HTTP 页登录查询或重复提交。
+    trouble: 如果浏览器拦截了页面，请关闭页面。向学校 IT 说明教三入口的报错和发生时间，请其确认安全入口，无需提供密码或文件。
+  checked: 入口配置核对
+  verification: 校内流程待学校 IT 确认。
+
+en:
+  title: Print assistant
+  subtitle: Steps by building
+  building_label: Choose a building
+  stage_label: Choose your current step
+  stages:
+    connect: Connect
+    upload: Upload
+    collect: Collect
+    trouble: Issues
+  b12:
+    notice: Campus network only. If the HTTPS page shows a certificate warning, close it without signing in or uploading.
+    connect: Off campus? Wait until you return. Connect to the campus network and open “Buildings 1 & 2” above. If the page opens securely, see “Upload”.
+    upload: Check the building, file and page range. Once connected securely, follow the print page instructions and submit once. If there is no confirmation, ask school IT to check before trying again.
+    collect: Check the submission result for collection instructions. If there are none or your pages are missing, tell school IT the building and submission time before printing again.
+    trouble: If the page will not open, check your network and building. For security warnings or persistent issues, tell school IT the building, time and error. Keep your password and files private.
+  b3:
+    notice: Building 3 uses unencrypted HTTP. Do not sign in or upload files, even on the campus network.
+    connect: Off campus? Wait until you return. On campus, ask school IT for a secure way to submit to Building 3. Close the page if a security warning appears.
+    upload: Keep the file on your device and check the version and page range. Ask school IT for a secure way to submit, then follow their instructions.
+    collect: Already submitted? Give school IT the building and submission time to check the job and find out how to collect it. Do not sign in over HTTP or resubmit.
+    trouble: If your browser blocks the page, close it. Tell school IT the building, time and error and ask for a secure link. Keep your password and files private.
+  checked: Link settings checked
+  verification: Campus procedures await confirmation from school IT.

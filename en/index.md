@@ -1,5 +1,6 @@
 ---
 layout: index
+has_services: true
 language: en
 translation_url: /
 title: Campus Resources
@@ -19,13 +20,13 @@ description: "Find ManageBac, PowerSchool, campus services, A-level learning res
         </span>
         {% include icon.html name="arrow-up-right" %}
       </a>
-      <a id="paperpick-featured" class="featured-card featured-card--paperpick" href="https://paperpick.app/?utm_source=pages&amp;utm_medium=referral&amp;utm_content=featured" target="_blank" rel="noopener noreferrer" aria-label="PaperPick · Past questions and mark schemes for 8 OxfordAQA subjects (opens in a new tab)">
+      <a id="paperpick-featured" class="featured-card featured-card--paperpick" href="https://paperpick.app/?utm_source=pages&amp;utm_medium=referral&amp;utm_content=featured" target="_blank" rel="noopener noreferrer" aria-label="PaperPick · Past papers and mark schemes for 8 OxfordAQA subjects. Chinese interface (opens in a new tab)">
         <span class="feature-copy">
           <strong class="paperpick-heading">
             <img class="pp-light" src="/assets/images/paperpick.svg" width="121" height="20" alt="PaperPick">
             <img class="pp-dark" src="/assets/images/paperpick-dark.svg" width="121" height="20" alt="PaperPick">
           </strong>
-          <span>Past papers and mark schemes for 8 OxfordAQA subjects</span>
+          <span>Past papers and mark schemes for 8 OxfordAQA subjects · Chinese interface</span>
           <span id="paperpick-offer" hidden data-paperpick-offer="KCIS students get {days} days of Plus on first sign-up with a school email"></span>
         </span>
         {% include icon.html name="arrow-up-right" %}

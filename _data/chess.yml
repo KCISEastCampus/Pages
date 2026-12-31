@@ -12,7 +12,7 @@ config:
   contact_email: "info@kcisec.site"
   lichess_tv: true      # 是否在概览页显示 LiChess TV
   hero_icon: "♞"
-  current_season: 2     # 当前赛季：排行榜只统计本赛季
+  current_season: 2     # 赛程与排行榜默认选中的赛季，可切换查看历史赛季
   season_label: "S2"
   stats:                # 概览页头部战绩数据（可手动维护）
     - label: "已举办赛事"
@@ -23,7 +23,7 @@ config:
       value: "￥80+"
 
 # ---------- 系列定义（可配置） ----------
-# weight 用于排行榜积分加权（自动计算积分时使用）
+# 积分权重优先取 scoring.weight_map，未配置时取系列的 weight。
 # format 标注赛制：arena（锦标赛，随时开打）/ swiss（瑞士制，需战队）
 # time_control 为推荐建赛参数
 series:
@@ -78,6 +78,7 @@ series:
 # ---------- 计分规则（可配置，排行榜自动计算时使用） ----------
 scoring:
   enabled: true                  # 是否启用积分/胜场榜
+  rule_version: standard-v1      # 默认规则标记，单场可单独注明沿用的历史口径
   base_points:                   # 基础分（按名次）
     first: 10
     second: 6
@@ -88,30 +89,36 @@ scoring:
     champions: 4
   points_label: "积分"
   wins_label: "胜场"
-  top_n: 10                      # 排行榜显示前 N 名
+  top_n: 10                      # 按名次截榜，榜尾并列全部展示
   rule_note: |
-    计分规则：仅统计 E.C. / PRO LEAGUE / Champions 三大系列，特殊赛事不参与积分。
-    基础分（E.C.）：🥇10分、🥈6分、🥉4分；
-    系列加权：PRO ×2、Champions ×4。
+    各赛季独立排名，只统计已结束且赛果已公开的比赛。比赛时间均为北京时间（UTC+8）。
+    前三名的基础分依次为 10、6、4 分，E.C. 计原分，PRO LEAGUE 乘 2，Champions 乘 4。冠军另计 1 胜，胜场不加权。
+    每场可分别设置是否计积分、是否计胜场。特殊赛默认两项都不计。S1 的两场特殊赛暂沿用原系列权重和胜场记录，计入资格待赛事负责人核实。
+    积分或胜场相同则并列，按姓名排序展示。例如两人并列第 1，下一名为第 3。榜尾并列者全部保留。
 
 # ---------- 赛季说明 ----------
 seasons:
   - id: 1
     label: "S1 · 2025-2026"
-    note: "历史赛季，已归档。排行榜不再计算，可在赛程中查看。"
+    note: "历史赛季已归档。选择 S1 可查看历史赛程、赛果及该赛季的积分榜和胜场榜。"
   - id: 2
     label: "S2 · 当前赛季"
-    note: "当前赛季。排行榜只统计本赛季比赛。"
+    note: "当前赛季默认显示。比赛结束并公开赛果后，按各场资格分别计入本赛季积分榜和胜场榜。"
     # S2 系列架构沿用上方 series 定义（含新权重 Champions×4、新时限参数）。
-    # 后续在 matches 里添加 ssn: 2 的比赛即可自动入榜。
 
 # ---------- 比赛实例 ----------
-# ssn: 赛季（1=历史S1，2=当前S2），排行榜只统计 ssn == config.current_season
-# 属于系列的比赛：使用 series + season + date（时间、奖金从 series 继承）
-# 特殊活动：使用完整 name + start_time + end_time
+# ssn 指定所属赛季，赛程与排行均按用户选中的赛季筛选。可设置唯一 id，尤其是同系列同时开赛的场次。
+# published 默认为 true，设为 false 时整场不公开。仅 results_published: true 允许公开 winners。
+# 普通系列赛使用 series + season + date，时间和奖项可继承系列配置。未注明时区的时间按北京时间解析。
+# 特殊赛使用 name + start_time + end_time，special_type 可指定归属系列，不自动取得计分资格。
+# counts_points 与 counts_wins 分别控制积分和胜场。legacy-pending 仅标识待核实的历史沿用口径。
 matches:
   # ================= S1 · 历史赛季（已归档） =================
   - ssn: 1
+    results_published: true
+    rule_version: legacy-pending
+    counts_points: true
+    counts_wins: true
     name: "KC Gaming Chess E.C. Pre-season"
     special_type: "ec"
     start_time: "2025-10-28 18:00"
@@ -122,6 +129,10 @@ matches:
       - { rank: 2, label: "🥈 第二名", name: "Eric \"EricStoneChina\" Shi" }
 
   - ssn: 1
+    results_published: true
+    rule_version: legacy-pending
+    counts_points: true
+    counts_wins: true
     name: "KC Gaming Chess Champions Pre-season Oct."
     special_type: "champions"
     start_time: "2025-10-30 15:45"
@@ -134,6 +145,7 @@ matches:
       - { rank: 3, label: "🥉 第三名", name: "Eric \"EricStoneChina\" Shi" }
 
   - ssn: 1
+    results_published: true
     series: "ec"
     season: 1
     date: "2025-11-04"
@@ -144,6 +156,7 @@ matches:
       - { rank: 3, label: "🥉 第三名", name: "Eason \"ENAOS\" Wang" }
 
   - ssn: 1
+    results_published: true
     series: "ec"
     season: 2
     date: "2025-11-11"
@@ -154,6 +167,7 @@ matches:
       - { rank: 3, label: "🥉 第三名", name: "Eric \"EricStoneChina\" Shi" }
 
   - ssn: 1
+    results_published: true
     series: "ec"
     season: 3
     date: "2025-11-18"
@@ -164,6 +178,7 @@ matches:
       - { rank: 3, label: "🥉 第三名", name: "Eric \"EricStoneChina\" Shi" }
 
   - ssn: 1
+    results_published: true
     series: "ec"
     season: 4
     date: "2025-11-25"
@@ -173,6 +188,7 @@ matches:
       - { rank: 2, label: "🥈 第二名", name: "Jimmy \"Hurr1can333333\" Yu" }
 
   - ssn: 1
+    results_published: true
     series: "pro"
     season: 1
     date: "2025-11-13"
@@ -183,10 +199,10 @@ matches:
       - { rank: 3, label: "🥉 第三名", name: "Jimmy \"Hurr1can333333\" Yu" }
 
   # ================= S2 · 当前赛季（架构预留） =================
-  # 说明：在下方添加 ssn: 2 的比赛即可自动进入本赛季排行榜。
-  # 示例结构（取消注释即可用）：
+  # 示例结构。发布赛程时保留 results_published: false，比赛结束并确认可公开赛果后再改为 true。
   #
   # - ssn: 2
+  #   results_published: false
   #   series: "ec"
   #   season: 1
   #   date: "2026-09-01"
@@ -231,7 +247,7 @@ rules: |
      - 遵循国际象棋规则（FIDE Rules）；
      - **禁止**使用任何外部辅助工具（如棋引擎、AI等）；
      - 违反此规则的参赛者将被禁赛并取消所有奖项；
-     - 除E.C.系列外，其他系列比赛（有奖金的系列赛事）要求参赛者使用真名作为用户名，并在管理员（EricStoneChina）通过LiChess.com的内部聊天进行身份验证。
+     - 除E.C.系列外，其他系列比赛（有奖金的系列赛事）要求参赛者使用真名作为用户名，并在管理员（EricStoneChina）通过Lichess.org的内部聊天进行身份验证。
 
   ### 💰 奖励制度
 
@@ -241,7 +257,7 @@ rules: |
 
   ### 🔐 比赛密码
 
-  **所有比赛统一使用相同密码：** `KangChiaoInternationalSchool`
+  请在「参赛与观赛」中展开「比赛密码」，即可查看或复制。
 
   ### ❓ 常见问题
 

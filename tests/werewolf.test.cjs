@@ -36,24 +36,48 @@ function memoryStorage() {
 
 function setup(roles, options = {}) {
   const storage = options.storage || memoryStorage();
-  const status = { textContent: '' };
+  const status = { textContent: '进度仅保存在当前标签页。', classList: { toggle(_, state) { status.warning = state; } } };
+  const retry = { hidden: true, addEventListener(name, fn) { this[name] = fn; } };
   const confirmMessage = { textContent: '' };
-  const dialog = {
-    returnValue: 'cancel',
-    addEventListener(name, fn) { this[name] = fn; },
-    showModal() {
-      this.returnValue = !options.confirm || options.confirm(confirmMessage.textContent) ? 'confirm' : 'cancel';
-      this.close();
-    },
-  };
+  const confirmSubmit = { textContent: '' };
+  const outcome = {}, detail = {}, winnerLog = {};
+  const scroll = { focus() { view.focused = 'winner-scroll'; } };
+  function mockDialog(controls) {
+    const listeners = {};
+    return {
+      controls, open: false,
+      addEventListener(name, fn) { listeners[name] = fn; },
+      getAttribute() { return null; },
+      querySelectorAll() { return controls; },
+      showModal() { assert.equal(this.open, false); this.open = true; },
+      close(value) {
+        if (!this.open) return;
+        if (value) this.returnValue = value;
+        this.open = false;
+        listeners.close();
+      },
+      tab(target, shiftKey) {
+        let prevented = false;
+        listeners.keydown({ target, key: 'Tab', shiftKey, preventDefault() { prevented = true; } });
+        return prevented;
+      },
+    };
+  }
+  const dialog = mockDialog([]);
+  if (!options.deferConfirm) {
+    dialog.showModal = function () {
+      this.open = true;
+      this.close(!options.confirm || options.confirm(confirmMessage.textContent) ? 'confirm' : 'cancel');
+    };
+  }
+  const winner = mockDialog([scroll, {}, { focus() { view.focused = 'again'; } }]);
   let tick = () => {};
   const view = {
     innerHTML: '',
     focused: null,
     querySelector(selector) {
-      if (selector === '.wf-overlay' && this.innerHTML.includes('class="wf-overlay"')) return {};
-      if ((selector === '[data-stage-title]' && this.innerHTML.includes('data-stage-title')) ||
-          (selector === '.wf-winner-title' && this.innerHTML.includes('class="wf-winner-title"'))) {
+      if (['[data-stage-title]', '[data-picker-title]', '[data-action="result"]'].includes(selector) &&
+          this.innerHTML.includes(selector.slice(1, -1))) {
         return { focus: () => { this.focused = selector; } };
       }
       if (selector === '[data-action="timer"][data-op="toggle"]') {
@@ -68,12 +92,16 @@ function setup(roles, options = {}) {
       });
     },
     addEventListener() {},
-    insertAdjacentHTML(position, html) { this.innerHTML += html; },
+  };
+  const elements = {
+    'wolf-view': view, 'wolf-save-status': status, 'wolf-retry': retry,
+    'wolf-confirm': dialog, 'wolf-confirm-message': confirmMessage, 'wolf-confirm-submit': confirmSubmit,
+    'wolf-winner': winner, 'wolf-winner-scroll': scroll, 'wolf-winner-log': winnerLog,
+    'wolf-outcome': outcome, 'wolf-outcome-detail': detail,
   };
   const context = {
     window: { WEREWOLF_DATA: structuredClone(data) },
-    document: { readyState: 'complete', documentElement: options.themeRoot, getElementById: (id) => ({ 'wolf-view': view, 'wolf-save-status': status, 'wolf-confirm': dialog, 'wolf-confirm-message': confirmMessage, 'wolf-theme': options.themeButton })[id] || null },
-    localStorage: options.themeStorage,
+    document: { readyState: 'complete', getElementById: (id) => elements[id] || null },
     sessionStorage: storage,
     setInterval: (fn) => { tick = fn; return 1; },
     clearInterval() { tick = () => {}; },
@@ -89,7 +117,7 @@ function setup(roles, options = {}) {
   }
   return {
     ...api,
-    view, storage, status,
+    view, storage, status, retry, dialog, confirmMessage, confirmSubmit, winner, winnerLog, outcome,
     tick(seconds = 1) { for (let i = 0; i < seconds; i++) tick(); },
     act(action, attrs = {}) {
       if (typeof attrs === 'number') attrs = { idx: attrs };
@@ -97,6 +125,7 @@ function setup(roles, options = {}) {
       for (const [name, value] of Object.entries(attrs)) values[`data-${name}`] = String(value);
       api.handleAction(action, {
         disabled: false,
+        focus: () => { view.focused = values; },
         getAttribute: (name) => values[name] ?? null,
         hasAttribute: (name) => name in values,
       });
@@ -116,9 +145,14 @@ const standardRoles = ['狼人', '狼人', '女巫', '预言家', '猎人', '平
 const kingRoles = ['白狼王', ...standardRoles.slice(1)];
 
 test('werewolf theme names the next action consistently and preserves the shared preference', () => {
+  const layout = readFileSync(path.join(root, '_layouts/werewolf.html'), 'utf8');
+  assert.match(layout, /include tool-header\.html[\s\S]*assets\/js\/main\.js/);
+  const label = {};
   let theme = 'light';
   const attrs = {}, listeners = {};
   const themeButton = {
+    dataset: { lightAction: '切换为浅色模式', darkAction: '切换为深色模式', lightLabel: '浅色', darkLabel: '深色' },
+    querySelector: sel => sel === 'use' ? { setAttribute() {} } : label,
     setAttribute(name, value) { attrs[name] = value; },
     addEventListener(type, listener) { listeners[type] = listener; },
   };
@@ -127,11 +161,16 @@ test('werewolf theme names the next action consistently and preserves the shared
     setAttribute(name, value) { assert.equal(name, 'data-bs-theme'); theme = value; },
   };
   const themeStorage = memoryStorage();
-  setup(null, { themeRoot, themeButton, themeStorage });
+  const context = vm.createContext({
+    document: { documentElement: themeRoot, addEventListener() {}, getElementById: () => themeButton },
+    localStorage: themeStorage,
+  });
+  vm.runInContext(readFileSync(path.join(root, 'assets/js/main.js'), 'utf8'), context);
+  context.init_theme_toggle_btn();
   assert.equal(attrs['aria-label'], '切换为深色模式');
   listeners.click();
   assert.equal(theme, 'dark');
-  assert.equal(themeButton.textContent, '浅色');
+  assert.equal(label.textContent, '浅色');
   assert.equal(attrs['aria-label'], '切换为浅色模式');
   assert.equal(attrs.title, '切换为浅色模式');
   assert.equal(themeStorage.getItem('site-theme'), 'dark');
@@ -203,7 +242,11 @@ test('resume preserves rules, spent potions, night actions, log and remaining ti
 test('resume preserves a pending hunter settlement and does not restart ordinary game time', () => {
   const first = setup(); first.act('deal'); finishDeal(first);
   const hunter = first.state.players.find((p) => p.role === '猎人').idx;
-  first.state.game.phase = 'day';
+  const civilian = first.state.players.find((p) => p.camp === '民').idx;
+  first.act('night-target', civilian);
+  first.act('witch', { opt: 'none' });
+  first.act('night-seer', civilian);
+  first.act('night-next');
   first.act('day-exile', hunter);
   const before = JSON.stringify(first.state);
   const reload = setup(null, { storage: first.storage }); reload.act('resume');
@@ -305,7 +348,7 @@ function actor(game) {
 
 function assertNoWinner(game) {
   assert.equal(game.state.game.winner, null);
-  assert.doesNotMatch(game.view.innerHTML, /class="wf-overlay"/);
+  assert.equal(game.winner.open, false);
 }
 
 test('every recommended configuration and advanced board can start without declaring a winner', () => {
@@ -697,3 +740,358 @@ for (const rule of ['exile_explode', 'exile_no_explode']) {
     assertNoWinner(game);
   });
 }
+
+function snapshotOf(game) {
+  return JSON.parse(game.storage.getItem(sessionKey));
+}
+
+function startBoard({ count = 12, option = 0, board, ...options } = {}) {
+  const game = setup(null, options);
+  game.act('count', { count });
+  if (board) game.act('board', { board });
+  else game.act('option', option);
+  game.act('deal');
+  finishDeal(game);
+  return game;
+}
+
+function finishFirstNight(game, expected) {
+  const civilian = game.state.players.find((p) => p.camp === '民').idx;
+  for (const [i, role] of expected.entries()) {
+    assert.equal(actor(game), role);
+    assert.ok(game.view.innerHTML.includes(`${role} · 行动（${i + 1}/${expected.length}）`));
+    if (role === '狼人' || role === '守卫') game.act('night-target', civilian);
+    else if (role === '女巫') game.act('witch', { opt: 'none' });
+    else {
+      game.act('night-seer', civilian);
+      game.act('night-next');
+    }
+  }
+  assert.equal(game.state.game.phase, 'day');
+  assert.equal(game.state.game.night.idx, expected.length);
+}
+
+test('the host script, rule controls, live turns and daytime recovery agree for all 24 decks', () => {
+  const decks = Object.entries(data.recommend).flatMap(([count, options]) =>
+    options.map((deck, option) => ({ count, option, deck })));
+  for (const deck of data.boards) decks.push({ count: deck.players, board: deck.id, deck });
+  assert.equal(decks.length, 24);
+  for (const { count, option, board, deck } of decks) {
+    const game = setup();
+    game.act('count', { count });
+    if (board) game.act('board', { board });
+    else game.act('option', option);
+    const roles = [...deck.gods, ...(deck.wolves || ['狼人']), '平民'];
+    const expected = ['守卫', '狼人', '女巫', '预言家'].filter((r) => roles.includes(r));
+    const html = game.view.innerHTML;
+    const script = html.slice(html.indexOf('本局规则（主持人宣读）'));
+    assert.ok(script.includes(expected.join(' → ')));
+    for (const role of Object.keys(data.roles)) {
+      if (!roles.includes(role)) assert.ok(!script.includes(role), `unexpected role ${role} in ${count} / ${board || option}`);
+    }
+    const variants = {
+      witch_self_save: roles.includes('女巫'),
+      witch_double_use: roles.includes('女巫'),
+      guard_witch_conflict: roles.includes('守卫') && roles.includes('女巫'),
+      hunter_poisoned: roles.includes('猎人') && roles.includes('女巫'),
+      langwang_exile: roles.includes('白狼王'),
+    };
+    for (const rv of data.rule_variants) {
+      assert.equal(html.includes(`data-variant="${rv.id}"`), variants[rv.id]);
+      assert.equal(html.includes(rv.options.find((o) => o.default).rule), variants[rv.id]);
+    }
+    game.act('deal');
+    finishDeal(game);
+    finishFirstNight(game, expected);
+    const reload = setup(null, { storage: game.storage });
+    assert.match(reload.view.innerHTML, /恢复点.*第 1 天/);
+    reload.act('resume');
+    assert.equal(reload.state.game.phase, 'day');
+    assert.equal(reload.state.game.night.idx, expected.length);
+  }
+});
+
+test('later nights remove eliminated actors without renumbering a settled night on refresh', () => {
+  const game = startBoard({ board: 'guard_12' });
+  finishFirstNight(game, ['守卫', '狼人', '女巫', '预言家']);
+  game.act('day-exile', game.state.players.find((p) => p.role === '守卫').idx);
+  assert.equal(actor(game), '狼人');
+  assert.match(game.view.innerHTML, /狼人 · 行动（1\/3）/);
+  const reload = setup(null, { storage: game.storage });
+  reload.act('resume');
+  assert.deepEqual(Array.from(reload.state.game.night.order), ['狼人', '女巫', '预言家']);
+  reload.act('night-target', reload.state.players.find((p) => p.role === '女巫').idx);
+  reload.act('witch', { opt: 'none' });
+  reload.act('night-seer', reload.state.players.find((p) => p.camp === '狼').idx);
+  reload.act('night-next');
+  assert.equal(reload.state.game.night.idx, 3);
+  const day = setup(null, { storage: reload.storage });
+  day.act('resume');
+  day.act('day-skip');
+  assert.match(day.view.innerHTML, /狼人 · 行动（1\/2）/);
+});
+
+test('finished rounds use a modal with a separate action row, wrap keyboard focus and return to setup', () => {
+  const layout = readFileSync(path.join(root, '_layouts/werewolf.html'), 'utf8');
+  assert.match(layout, /<main\b[^>]*id="main-content"[^>]*tabindex="-1"/);
+  assert.match(layout, /<dialog id="wolf-winner"[^>]*aria-labelledby="wolf-winner-title"[^>]*>[\s\S]*?id="wolf-winner-scroll"[^>]*tabindex="0" autofocus>[\s\S]*?id="wolf-winner-log"[^>]*><\/ol>\s*<\/div>\s*<form method="dialog" class="wf-winner-actions">/);
+  const game = startBoard();
+  for (let i = 0; i < 120; i++) game.state.game.log.push({ t: `<${i}>`, stage: 'night' });
+  for (const p of game.state.players) if (p.camp === '狼') p.alive = false;
+  game.renderGame();
+  game.saveSession();
+  assert.equal(game.winner.open, true);
+  assert.equal(game.view.focused, 'winner-scroll');
+  assert.equal(game.outcome.textContent, '好人阵营胜利');
+  assert.equal((game.winnerLog.innerHTML.match(/<li>/g) || []).length, 120);
+  assert.ok(game.winnerLog.innerHTML.includes('&lt;119&gt;'));
+  assert.doesNotMatch(game.view.innerHTML, /data-action="(?:timer|reset|day-exile|night-target)"/);
+  const [first, , last] = game.winner.controls;
+  assert.equal(game.winner.tab(first, true), true);
+  assert.equal(game.view.focused, 'again');
+  assert.equal(game.winner.tab(last, false), true);
+  assert.equal(game.view.focused, 'winner-scroll');
+  game.act('again');
+  assert.equal(game.state.step, 'game', 'background controls are inert');
+  game.winner.close();
+  assert.equal(game.view.focused, '[data-action="result"]');
+  game.act('result');
+  assert.equal(game.winner.open, true);
+  game.winner.close('again');
+  assert.equal(game.state.step, 'setup');
+  assert.equal(game.view.focused, '[data-stage-title]');
+  assert.equal(game.storage.getItem(sessionKey), null);
+});
+
+for (const mode of ['poison', 'active', 'exiled']) {
+  test(`${mode} target selection can be cancelled before or after a pick, resumed and committed exactly once`, () => {
+    const game = startBoard({ board: mode === 'poison' ? undefined : 'langwang_12', deferConfirm: true });
+    const seats = game.state.players.filter((p) => p.camp === '民').map((p) => p.idx);
+    const king = game.state.players.find((p) => p.role === '白狼王')?.idx;
+    if (mode === 'poison') game.act('night-target', seats[0]);
+    else finishFirstNight(game, ['守卫', '狼人', '女巫', '预言家']);
+    if (mode === 'exiled') game.act('day-exile', king);
+    const choose = (instance) => {
+      if (mode === 'poison') instance.act('witch', { opt: 'poison' });
+      else instance.act(mode === 'active' ? 'wolf-explode' : 'langwang_exile_explode');
+    };
+    const target = mode === 'poison' ? 'witch-poison' : mode === 'active' ? 'explode-target' : 'langwang_exile_target';
+    game.tick(7);
+    const before = JSON.stringify(game.state);
+    const remaining = snapshotOf(game).timerRemain;
+    choose(game);
+    assert.match(game.view.innerHTML, /取消并返回/);
+    game.tick(4);
+    game.act('timer', { op: 'restart' });
+    game.act('cancel-target');
+    assert.equal(JSON.stringify(game.state), before);
+    assert.equal(snapshotOf(game).timerRemain, remaining);
+    game.tick();
+    assert.equal(snapshotOf(game).timerRemain, remaining - (mode === 'exiled' ? 0 : 1));
+    if (mode !== 'exiled') game.act('timer', { op: 'toggle' });
+    choose(game);
+    const selecting = JSON.stringify(game.state);
+    game.act(target, seats[1]);
+    assert.equal(game.dialog.open, true);
+    assert.ok(game.confirmMessage.textContent.includes(`玩家${seats[1] + 1}`));
+    assert.equal(game.confirmSubmit.textContent, mode === 'poison' ? '确认毒人' : '确认自爆');
+    game.act(target, seats[2]);
+    assert.equal(JSON.stringify(game.state), selecting);
+    game.dialog.close('cancel');
+    assert.equal(game.view.focused['data-action'], target);
+    assert.equal(game.view.focused['data-idx'], String(seats[1]));
+    assert.equal(JSON.stringify(game.state), selecting);
+    game.act('cancel-target');
+    assert.equal(JSON.stringify(game.state), before);
+    game.tick(3);
+    assert.equal(snapshotOf(game).timerRemain, remaining - (mode === 'exiled' ? 0 : 1));
+    choose(game);
+    game.act(target, seats[0]);
+    const reload = setup(null, { storage: game.storage, deferConfirm: true });
+    assert.match(reload.view.innerHTML, /恢复点/);
+    assert.doesNotMatch(reload.view.innerHTML, /玩家\d+|女巫|白狼王/);
+    reload.act('resume');
+    assert.equal(reload.dialog.open, false);
+    assert.equal(JSON.stringify(reload.state), selecting);
+    reload.act('cancel-target');
+    assert.equal(JSON.stringify(reload.state), before);
+    choose(reload);
+    if (mode !== 'poison') {
+      reload.act(target, king);
+      assert.equal(reload.dialog.open, false);
+    }
+    reload.act(target, seats[2]);
+    assert.equal(JSON.stringify(reload.state), selecting);
+    reload.dialog.close('confirm');
+    const g = reload.state.game;
+    if (mode === 'poison') {
+      assert.equal(g.witchGlobal.poisonUsed, true);
+      assert.equal(g.night.witch.poisonTarget, seats[2]);
+      assert.equal(actor(reload), '预言家');
+    } else {
+      assert.equal(g.round, 2);
+      assert.equal(reload.state.players[king].alive, false);
+      assert.equal(reload.state.players[seats[2]].alive, false);
+    }
+    assert.equal(g.log.length, JSON.parse(before).game.log.length + 1);
+    const committed = JSON.stringify(reload.state);
+    reload.dialog.close('confirm');
+    reload.act(target, seats[1]);
+    reload.act('cancel-target');
+    assert.equal(JSON.stringify(reload.state), committed);
+  });
+}
+
+test('the first save can fail, leave a playable hidden deal and be retried without reshuffling', () => {
+  const storage = memoryStorage();
+  const setItem = storage.setItem;
+  storage.setItem = () => { throw new Error('unavailable'); };
+  const game = setup(null, { storage });
+  game.act('deal');
+  assert.equal(game.status.warning, true);
+  assert.match(game.status.textContent, /当前进度未保存/);
+  assert.equal(game.retry.hidden, false);
+  assert.equal(storage.getItem(sessionKey), null);
+  assert.doesNotMatch(game.view.innerHTML, /class="wf-deal-role"/);
+  storage.setItem = setItem;
+  game.retry.click();
+  assert.equal(game.status.warning, false);
+  assert.equal(game.retry.hidden, true);
+  const snapshot = snapshotOf(game);
+  assert.equal(snapshot.version, 2);
+  assert.equal(snapshot.stage, 'deal');
+  assert.equal(snapshot.revision, 1);
+  assert.equal(JSON.stringify(snapshot.state.players), JSON.stringify(game.state.players));
+});
+
+for (const removable of [true, false]) {
+  test(`a failed mid-turn save warns until recovery with storage removal ${removable ? 'allowed' : 'blocked'}`, () => {
+    const game = startBoard();
+    const civilian = game.state.players.find((p) => p.camp === '民').idx;
+    game.act('night-target', civilian);
+    const old = snapshotOf(game);
+    const storage = game.storage;
+    const { setItem, removeItem } = storage;
+    storage.setItem = () => { throw new Error('quota'); };
+    if (!removable) storage.removeItem = () => { throw new Error('blocked'); };
+    game.act('witch', { opt: 'save' });
+    game.tick(2);
+    assert.match(game.status.textContent, /当前进度未保存/);
+    assert.equal(game.retry.hidden, false);
+    assert.equal(game.state.game.witchGlobal.healUsed, true);
+    const reload = setup(null, { storage });
+    if (removable) {
+      assert.equal(storage.getItem(sessionKey), null);
+      assert.match(reload.view.innerHTML, /选择本局人数/);
+    } else {
+      assert.match(game.status.textContent, /旧记录可能仍在/);
+      assert.match(reload.view.innerHTML, /恢复点.*第 1 夜 · 行动 2\/3/);
+      assert.match(reload.view.innerHTML, /可能落后/);
+      assert.ok(reload.view.innerHTML.includes(`版本 ${old.revision}`));
+      assert.ok(reload.view.innerHTML.includes(new Date(old.savedAt).toLocaleString('zh-CN', { hour12: false })));
+      assert.equal(reload.state.game, null);
+    }
+    Object.assign(storage, { setItem, removeItem });
+    game.retry.click();
+    const current = snapshotOf(game);
+    assert.equal(current.revision, old.revision + 1);
+    assert.equal(current.state.game.witchGlobal.healUsed, true);
+    assert.equal(current.stage, 'night');
+    assert.equal(game.retry.hidden, true);
+    assert.equal(game.status.warning, false);
+    const recovered = setup(null, { storage });
+    recovered.act('resume');
+    assert.equal(recovered.state.game.witchGlobal.healUsed, true);
+    assert.equal(snapshotOf(recovered).revision, current.revision + 1);
+  });
+}
+
+test('legacy six-player beginner saves warn before resuming the same actor and upgrading the order', () => {
+  const game = startBoard({ count: 6, option: 1 });
+  game.act('night-target', 0);
+  const { state, timerRemain } = snapshotOf(game);
+  state.game.night.order = [...data.night_orders.standard];
+  state.game.night.idx = state.game.night.order.indexOf('预言家');
+  const legacy = JSON.stringify({ version: 1, state, timerRemain });
+  game.storage.setItem(sessionKey, legacy);
+  const reload = setup(null, { storage: game.storage });
+  assert.match(reload.view.innerHTML, /保存时间未知/);
+  assert.match(reload.view.innerHTML, /行动 2\/2/);
+  assert.equal(game.storage.getItem(sessionKey), legacy);
+  reload.act('resume');
+  assert.equal(actor(reload), '预言家');
+  assert.equal(snapshotOf(reload).version, 2);
+  assert.deepEqual(snapshotOf(reload).state.game.night.order, ['狼人', '预言家']);
+});
+
+function rejectSnapshots(game, changes) {
+  for (const change of changes) {
+    const broken = snapshotOf(game);
+    change(broken.state.game, broken);
+    const storage = memoryStorage();
+    storage.setItem(sessionKey, JSON.stringify(broken));
+    const reload = setup(null, { storage });
+    assert.equal(reload.state.game, null);
+    assert.match(reload.status.textContent, /无法读取/, change.toString());
+    assert.match(reload.view.innerHTML, /选择本局人数/);
+    assert.equal(storage.getItem(sessionKey), null);
+  }
+}
+
+test('out-of-phase indices, potions, targets, pending skills and invalid checkpoint metadata fail closed', () => {
+  const game = startBoard();
+  rejectSnapshots(game, [
+    (g) => { g.night.idx = g.night.order.length; },
+    (g) => { g.night.order.splice(1, 1); },
+    (g) => { g.night.witchPhase = 'poison'; },
+    (g) => { g.night.wolfTarget = 1; },
+    (g) => { g.night.seer.target = 1; },
+    (g) => { g.night.witch.saveUsed = true; },
+    (g) => { g.pendingResume = 'night'; },
+    (g) => { g.explodePick = true; },
+    (g) => { g.pendingQueue = [{ kind: 'hunter', idx: 0 }]; },
+    (g) => { g.pending = 'hunter'; g.pendingIdx = 0; g.pendingResume = 'day'; },
+    (g, s) => { s.stage = 'day'; },
+    (g, s) => { s.savedAt = 'unknown'; },
+    (g, s) => { s.revision = -1; },
+    (g, s) => { s.timerRemain = 61; },
+    (g, s) => { s.state.dealIdx--; },
+  ]);
+  finishFirstNight(game, ['狼人', '女巫', '预言家']);
+  rejectSnapshots(game, [
+    (g) => { g.night.idx--; },
+    (g) => { g.night.idx++; },
+    (g) => { g.night.witchPhase = 'poison'; },
+    (g) => { g.pending = 'langwang'; g.pendingIdx = 0; g.pendingResume = 'night'; },
+  ]);
+  game.act('day-exile', game.state.players.find((p) => p.role === '猎人').idx);
+  rejectSnapshots(game, [
+    (g) => { g.pendingResume = 'day'; },
+    (g) => { g.pending = 'idiot'; },
+    (g) => { g.pendingIdx = (g.pendingIdx + 1) % 12; },
+    (g, s) => { s.state.players[g.pendingIdx].alive = true; },
+    (g) => { g.explodePick = true; },
+  ]);
+});
+
+test('double-use poison picker keeps the already confirmed heal through cancellation and reload', () => {
+  const game = setup();
+  game.act('rule', { variant: 'witch_double_use', option: 'allow_double' });
+  game.act('deal');
+  finishDeal(game);
+  const civilian = game.state.players.find((p) => p.camp === '民').idx;
+  game.act('night-target', civilian);
+  game.act('witch', { opt: 'save' });
+  const before = JSON.stringify(game.state);
+  game.act('witch', { opt: 'poison' });
+  rejectSnapshots(game, [
+    (g) => { g.witchGlobal.poisonUsed = true; },
+    (g, s) => { s.state.ruleSettings.witch_double_use = 'no_double'; },
+  ]);
+  const reload = setup(null, { storage: game.storage });
+  reload.act('resume');
+  reload.act('cancel-target');
+  assert.equal(JSON.stringify(reload.state), before);
+  reload.act('witch', { opt: 'none' });
+  assert.equal(actor(reload), '预言家');
+});

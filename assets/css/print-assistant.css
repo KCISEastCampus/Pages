@@ -1,0 +1,96 @@
+/* Keep the neighbouring service at its natural height while help is open. */
+.group--print:has(#print-assistant[open]) ~ .group--dining { align-self: start; }
+
+/* An anchor into the assistant should keep both destination links in view. */
+#print-assistant, #print-assistant-summary { scroll-margin-top: 5rem; }
+#print-assistant-summary { font-weight: 600; color: var(--brand); border-radius: 6px; }
+#print-assistant-summary:focus-visible { outline-offset: 0; outline-width: 2px; }
+#print-assistant-summary span {
+  margin-left: auto;
+  font-size: .8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+#print-assistant[open] #print-assistant-summary span { display: none; }
+@media (max-width: 23rem) {
+  #print-assistant-summary span { display: none; }
+}
+#print-options { container-type: inline-size; padding-block: .35rem .25rem; }
+.group--print a[data-print-building][href^="http:"] {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+.group--print a[data-print-building][href^="http:"] small { color: inherit; }
+.group--print a[data-print-building][href^="http:"]:hover {
+  color: var(--amber);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+#print-options fieldset {
+  display: grid;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: .875rem;
+}
+#print-options label {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  cursor: pointer;
+}
+#print-options span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .3rem;
+  color: var(--text-soft);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#print-options label:hover span { color: var(--brand-strong); }
+#print-options input:focus-visible + span {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.print-buildings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+.print-buildings span {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+#print-options input:checked + span {
+  color: var(--brand-strong);
+  font-weight: 650;
+  border-color: var(--brand);
+}
+.print-buildings input:checked + span { background: var(--brand-soft); }
+.print-stages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.print-stages span { border-bottom: 2px solid var(--line); }
+@container (max-width: 18rem) {
+  .print-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (forced-colors: active) {
+  #print-options input:checked + span { text-decoration: underline; }
+}
+
+/* Without JS the two complete guides keep their building and step headings. */
+#print-options:not([hidden]) + #print-guidance :is(h3, h4) { display: none; }
+#print-guidance h3 { font-size: 1rem; }
+#print-guidance h4 {
+  margin: 0 0 .2rem;
+  font-size: .9rem;
+}
+#print-guidance .print-notice {
+  padding: .7rem 0 .4rem;
+  color: var(--amber);
+  font-weight: 550;
+}
+#print-assistant .print-verification {
+  color: var(--text-muted);
+  font-size: .8rem;
+}
+#print-assistant time { white-space: nowrap; }

@@ -24,10 +24,10 @@
       detail_en: In Chinese
     - name: 校园邮箱
       name_en: School email
-      url: "https://mail.kcisg.com"
+      url: "https://qiye.163.com/login/"
       icon: mail
       detail: 网易企业邮箱
-      detail_en: "@kcisg.com"
+      detail_en: "NetEase Mail"
 
 - title: 校园打印
   group: print
@@ -35,17 +35,17 @@
   paperpick_print: true
   anchor: http-网站
   anchor_en: http-websites
-  summary: 连接校园网后，选择所在楼栋。
-  summary_en: "Choose a building on the campus network."
-  description: "请先连接校园网络。学校云打印证书尚未更新，教一、教二打印页可能提示“连接不是私密连接”或证书错误。确认地址为 https://192.168.80.60/ 后，点击“高级”→“继续前往 192.168.80.60（不安全）”（不同浏览器措辞可能不同）即可进入。教三使用 http://192.168.80.68/，可能显示“不安全”标记。以上说明仅适用于这里列出的校内打印地址；若没有继续访问选项或仍无法打开，请联系学校 IT 人员。"
-  description_en: "Connect to the school network first. The school's printing certificate has not yet been updated, so the Building 1 & 2 page may show a privacy or certificate warning. Check that the address is https://192.168.80.60/, then choose Advanced → Proceed to 192.168.80.60 (unsafe); wording varies by browser. Building 3 uses http://192.168.80.68/ and may show a Not secure label. These instructions apply only to the school printing addresses listed here. If there is no option to proceed or the page still will not open, contact school IT."
+  summary: 仅限校园网。遇到证书警告请停止。教三使用 HTTP，请勿登录或上传文件。
+  summary_en: "Campus network only. Stop at certificate warnings. Do not sign in or upload on Building 3’s HTTP page."
   buttons:
     - name: 教一、教二
       name_en: Buildings 1 & 2
+      print_building: b12
       url: "https://192.168.80.60/"
       icon: printer
     - name: 教三
       name_en: Building 3
+      print_building: b3
       url: "http://192.168.80.68/"
       icon: printer
 

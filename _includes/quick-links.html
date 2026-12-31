@@ -25,7 +25,7 @@
     {{ heading }}
   </h2>
   {% endif %}
-  {% if summary %}<p class="summary">{{ summary | escape }}</p>{% endif %}
+  {% if summary %}<p class="summary"{% if section.group == 'print' %} id="print-access"{% endif %}>{{ summary | escape }}</p>{% endif %}
   <div class="button-grid">
     {% for button in section.buttons %}
     {% assign title = button.name %}
@@ -34,7 +34,10 @@
       {% assign title = button.name_en %}
       {% assign detail = button.detail_en %}
     {% endif %}
-    <a href="{{ button.url | escape }}" class="button-link" target="_blank" rel="noopener noreferrer">
+    {% if section.group == 'print' %}
+      {% assign detail = button.url | split: ':' | first | upcase %}
+    {% endif %}
+    <a href="{{ button.url | escape }}" class="button-link" target="_blank" rel="noopener noreferrer"{% if button.print_building %} data-print-building="{{ button.print_building }}" aria-describedby="print-access"{% endif %}>
       {% unless section.group == 'print' %}<span class="service-icon">{% include icon.html name=button.icon %}</span>{% endunless %}
       <span class="service-name">{{ title | escape }}{% if detail %}<small>{{ detail | escape }}</small>{% endif %}</span>
       {% if button.campus_only %}<span class="restriction">{{ strings.on_campus }}</span>{% endif %}
@@ -48,7 +51,11 @@
     </details>
     {% endif %}
   </div>
-  {% if summary and description %}
+  {% if section.group == 'print' %}
+  <details class="link-help" id="print-assistant">
+    {% include print-assistant.html buildings=section.buttons %}
+  </details>
+  {% elsif summary and description %}
   <details class="link-help">
     <summary>{% include icon.html name="chevron-down" %}{{ strings.links_details }}</summary>
     <p>{{ description | escape }}</p>

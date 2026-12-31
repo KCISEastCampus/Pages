@@ -1,311 +1,195 @@
-const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const path = require('node:path');
 const test = require('node:test');
-const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const { create } = require('../assets/js/chess-model.js');
+const { readView, buildSchedule, scheduleHtml, boardHtml, refreshRows, watchClock, copyPassword, mount } = require('../assets/js/chess.js');
 
-const script = readFileSync(path.join(__dirname, '..', 'assets/js/chess.js'), 'utf8');
-const source = script.replace(/\}\)\(\);\s*$/, `
-  window.testChess = { normalizeMatch, formatDate, renderQuickInfo, renderTimeline, computeLeaderboard, renderLeaderboard, initScheduleLinks, renderPassword, init };
-})();`);
-const historical = { ssn: 1, series: 'ec', date: '2025-11-25', winners: [{ rank: 1, name: 'Past player' }] };
-const scheduled = { ssn: 2, series: 'ec', date: '2026-12-01' };
-const now = new Date(2026, 9, 20);
-const container = () => ({ innerHTML: '', querySelectorAll: () => [], querySelector: () => null });
-
-test('copy password reports success, permission rejection and unavailable clipboard', async () => {
-  for (const outcome of ['success', 'rejected', 'unavailable']) {
-    let click;
-    let copied;
-    let reset;
-    const status = { textContent: '' };
-    const code = { textContent: '' };
-    const button = {
-      textContent: '复制', disabled: false,
-      classList: { add() {}, remove() {} },
-      addEventListener(type, callback) { click = callback; },
-    };
-    const window = { CHESS_DATA: { config: { password: 'test-only-password' } } };
-    const document = {
-      readyState: 'loading', addEventListener() {},
-      querySelector: (selector) => ({ '[data-copy-password]': button, '[data-copy-status]': status, '[data-password-code]': code })[selector],
-    };
-    const navigator = outcome === 'unavailable' ? {} : { clipboard: { async writeText(value) {
-      if (outcome === 'rejected') throw new Error('Permission denied');
-      copied = value;
-    } } };
-    vm.runInNewContext(source, { window, document, navigator, setTimeout(callback) { reset = callback; } });
-    window.testChess.renderPassword();
-    await click();
-    assert.equal(code.textContent, 'test-only-password');
-    if (outcome === 'success') {
-      assert.equal(copied, 'test-only-password');
-      assert.match(status.textContent, /已复制/);
-      assert.equal(button.disabled, true);
-      reset();
-      assert.equal(button.disabled, false);
-      assert.equal(button.textContent, '复制');
-    } else {
-      assert.match(status.textContent, /复制失败.*手动复制/);
-      assert.equal(button.disabled, false);
-    }
-  }
-});
-
-function load(matches, scoring = {}) {
-  const window = { CHESS_DATA: {
-    scoring,
-    config: { current_season: 2, season_label: 'S2' },
-    seasons: [{ id: 1, label: 'S1 · 2025-2026' }, { id: 2, label: 'S2 · 当前赛季' }],
-    series: [{ id: 'ec', full_name: 'E.C. {season}' }], matches,
-  } };
-  const document = { readyState: 'loading', addEventListener() {}, querySelector: () => null };
-  vm.runInNewContext(source, { window, document });
-  return window.testChess;
+const series = [{ id: 'ec', name: 'Example', time_control: '15+10' }];
+const now = new Date('2026-10-20T10:00:00Z');
+const historical = { ssn: 1, series: 'ec', date: '2025-11-25', results_published: true,
+  winners: [{ rank: 1, name: 'Example player' }] };
+const scheduled = { ssn: 2, series: 'ec', date: '2026-12-01', link: 'https://lichess.org/tournament/example' };
+const current = { ...historical, ssn: 2, date: '2026-10-01' };
+function state(matches, scoring = {}, season = 2, time = now) {
+  const data = { matches, scoring, config: { current_season: 2 }, series };
+  const model = create(data);
+  const schedule = buildSchedule(model, season, time);
+  const render = (override) => boardHtml(model, schedule, time,
+    { season, metric: 'points', seriesId: 'all', ...override }, scoring);
+  return { data, model, schedule, render, html: scheduleHtml(model, schedule, time, series) };
 }
 
-test('history cards and current match dates keep their year', () => {
-  const chess = load([historical]);
-  const matches = [historical].map(chess.normalizeMatch);
-  const timeline = container();
-  chess.renderTimeline(timeline, matches, now, 1);
-  assert.match(timeline.innerHTML, /2025年11月25日/);
-  assert.match(chess.formatDate(new Date(2026, 11, 1)), /2026年12月1日/);
-});
-
-test('unpublished current season explains empty overview, schedule and rankings', () => {
-  const chess = load([historical]);
-  const matches = [historical].map(chess.normalizeMatch);
-  const quick = container(), timeline = container(), rankings = container();
-  chess.renderQuickInfo(quick, matches, now);
-  chess.renderTimeline(timeline, matches, now, 2);
-  chess.renderLeaderboard(rankings, matches, now, 2);
-  assert.match(quick.innerHTML, /S2 尚无已发布赛程/);
-  assert.match(timeline.innerHTML, /赛程尚未发布/);
-  assert.match(rankings.innerHTML, /赛果录入后显示/);
-  for (const output of [quick, timeline, rankings]) {
-    assert.match(output.innerHTML, /data-show-season="1"/);
-    assert.match(output.innerHTML, /查看历史赛程/);
-  }
-  assert.doesNotMatch(rankings.innerHTML, /Past player/);
-});
-
-test('a site without history does not offer a broken history button', () => {
-  const chess = load([]), quick = container(), rankings = container();
-  chess.renderQuickInfo(quick, [], now);
-  chess.renderLeaderboard(rankings, [], now, 2);
-  assert.match(quick.innerHTML, /尚无已发布赛程/);
-  assert.doesNotMatch(quick.innerHTML + rankings.innerHTML, /data-show-season/);
-});
-
-test('published matches beyond seven days link to the current schedule', () => {
-  const chess = load([historical, scheduled]), quick = container(), rankings = container();
-  const matches = [historical, scheduled].map(chess.normalizeMatch);
-  chess.renderQuickInfo(quick, matches, now);
-  chess.renderLeaderboard(rankings, matches, now, 2);
-  assert.match(quick.innerHTML, /未来 7 天暂无比赛/);
-  assert.match(quick.innerHTML, /data-show-season="2"/);
-  assert.match(rankings.innerHTML, /暂无已录入赛果/);
-  assert.doesNotMatch(rankings.innerHTML, /尚无已发布赛程|Past player/);
-});
-
-test('recording current season results replaces the empty ranking message', () => {
-  const chess = load([historical, scheduled]), rankings = container();
-  const current = { ...scheduled, winners: [{ rank: 1, name: 'Current player' }] };
-  const matches = [historical, current].map(chess.normalizeMatch);
-  chess.renderLeaderboard(rankings, matches, new Date(2026, 11, 2), 2);
-  assert.match(rankings.innerHTML, /Current player/);
-  assert.doesNotMatch(rankings.innerHTML, /Past player|尚无已发布赛程|暂无已录入赛果/);
-});
-
-test('history navigation selects the season, opens the schedule and moves focus', () => {
-  const chess = load([historical]);
-  const actions = [];
-  let onClick;
-  chess.initScheduleLinks({
-    addEventListener(type, callback) { assert.equal(type, 'click'); onClick = callback; },
-    querySelector(selector) {
-      if (selector === '[data-season="1"]') return { click: () => actions.push('season') };
-      if (selector === '#tab-schedule') return { click: () => actions.push('tab'), focus: () => actions.push('focus') };
-      assert.fail(`Unexpected selector: ${selector}`);
-    },
-  });
-  onClick({ target: { closest: () => null } });
-  assert.deepEqual(actions, []);
-  onClick({ target: { closest: () => ({ getAttribute: () => '1' }) } });
-  assert.deepEqual(actions, ['season', 'tab', 'focus']);
-});
-
-test('initialization and history selection keep schedule and rankings on the same season', () => {
-  const node = (attrs = {}) => {
-    const listeners = {};
-    return {
-      ...container(), listeners,
-      getAttribute: (name) => attrs[name] ?? null,
-      setAttribute(name, value) { attrs[name] = value; },
-      classList: { toggle() {} },
-      addEventListener(type, listener) { listeners[type] = listener; },
-      click() { listeners.click?.(); }, focus() {},
-    };
-  };
-  const timeline = node(), rankings = node(), filter = node();
-  const seasons = [node({ 'data-season': '2' }), node({ 'data-season': '1' })];
-  filter.querySelectorAll = () => seasons;
-  const names = ['overview', 'schedule', 'rankings', 'rules'];
-  const tabs = names.map((name) => node({ 'data-tab': name }));
-  const panels = names.map((name) => ({ ...node(), id: `panel-${name}` }));
-  const root = node();
-  root.querySelectorAll = (selector) => selector === '.chess-tab' ? tabs : panels;
-  root.querySelector = (selector) => ({
-    '[data-timeline]': timeline, '[data-leaderboard]': rankings, '[data-season-filter]': filter,
-    '[data-season="1"]': seasons[1], '#tab-schedule': tabs[1],
-  })[selector] || null;
-  const window = { CHESS_DATA: {
-    config: { current_season: 2, season_label: 'S2' },
-    seasons: [{ id: 1, label: 'S1 · 2025-2026' }, { id: 2, label: 'S2 · 当前赛季' }],
-    series: [{ id: 'ec', full_name: 'E.C. {season}' }], matches: [historical],
-  } };
-  const document = {
-    readyState: 'loading', addEventListener() {}, querySelector: () => null,
-    getElementById: (id) => id === 'chess-app' ? root : null,
-  };
-  vm.runInNewContext(source, {
-    window, document, setTimeout() {},
-    Date: class extends Date { constructor(...args) { super(...(args.length ? args : [2026, 9, 20])); } },
-  });
-  window.testChess.init();
-  assert.match(filter.innerHTML, /data-season="2" aria-pressed="true"/);
-  assert.match(timeline.innerHTML, /赛程尚未发布/);
-  assert.match(rankings.innerHTML, /S2.*尚无已发布赛程/);
-
-  root.listeners.click({ target: { closest: () => ({ getAttribute: () => '1' }) } });
-  tabs[2].click();
-  assert.match(timeline.innerHTML, /2025年11月25日/);
-  assert.match(rankings.innerHTML, /S1 · 2025-2026/);
-  assert.match(rankings.innerHTML, /Past player/);
-  assert.doesNotMatch(rankings.innerHTML, /S2 · 当前赛季/);
-
-  seasons[0].click();
-  assert.match(rankings.innerHTML, /S2.*尚无已发布赛程/);
-  assert.doesNotMatch(rankings.innerHTML, /Past player/);
-});
-
-for (const enabled of [false, true]) {
-  test(`计分${enabled ? '开启' : '关闭'}时，赛程未发布、未出成绩和已录入赛果都可切换赛季`, () => {
-    const result = { ...scheduled, winners: [{ rank: 1, name: 'Test winner' }] };
-    for (const current of [null, scheduled, result]) {
-      const raw = current ? [historical, current] : [historical];
-      const chess = load(raw, { enabled });
-      const matches = raw.map(chess.normalizeMatch);
-      const timeline = container(), rankings = container();
-      const after = new Date(2026, 11, 2);
-      for (const season of [2, 1, 2]) {
-        const published = season === 1 || !!current;
-        const hasWinner = season === 1 || current === result;
-        const { countsWins, points } = chess.computeLeaderboard(matches, after, season);
-        assert.equal(countsWins.all.size, Number(enabled && hasWinner));
-        assert.equal(points.ec.size, Number(enabled && hasWinner));
-        chess.renderTimeline(timeline, matches, after, season);
-        chess.renderLeaderboard(rankings, matches, after, season);
-        assert.equal(timeline.innerHTML.includes('赛程尚未发布'), !published);
-        assert.equal(timeline.innerHTML.includes('已结束'), published);
-        const winner = season === 1 ? 'Past player' : 'Test winner';
-        assert.equal(timeline.innerHTML.includes(winner), hasWinner);
-        assert.equal(rankings.innerHTML.includes(winner), enabled && hasWinner);
-        assert.equal(rankings.innerHTML.includes('计分已关闭'), !enabled);
-        assert.equal(rankings.innerHTML.includes('暂无已录入赛果'), enabled && published && !hasWinner);
-        if (!published) assert.match(rankings.innerHTML, /data-show-season="1"/);
-        if (!enabled) assert.doesNotMatch(rankings.innerHTML, /data-mode|赛果录入后/);
+test('clipboard success, permission rejection and missing clipboard give useful feedback', async () => {
+  for (const outcome of ['ok', 'denied', 'missing']) {
+    const status = {};
+    await copyPassword({ textContent: 'example' }, status, outcome === 'missing' ? undefined : {
+      async writeText(value) {
+        assert.equal(value, 'example');
+        if (outcome === 'denied') throw new Error('denied');
       }
+    });
+    assert.match(status.textContent, outcome === 'ok' ? /已复制/ : /手动复制/);
+    assert(!status.textContent.includes('example'));
+  }
+});
+
+test('unpublished season separates its status from the three latest historical matches', () => {
+  const matches = [21, 23, 22, 25].map(day => ({ ...historical, date: '2025-11-' + day }));
+  const { schedule, html, render } = state(matches);
+  assert.match(schedule.summary, /S2.*尚未发布/);
+  assert.equal(schedule.action.season, 1);
+  assert.match(html, /上赛季回顾 · S1[\s\S]*全部 4 场/);
+  assert.equal((html.match(/<details/g) || []).length, 3);
+  assert.match(html, /2025年11月25日/);
+  assert(!html.includes('11月21日'));
+  assert.match(render(), /S2 赛程尚未发布/);
+  assert.match(render(), /查看 S1 排行榜/);
+  assert(!render().includes('Example player'));
+});
+
+test('no history action is offered without a past season', () => {
+  const { schedule, html, render } = state([]);
+  assert.equal(schedule.action, null);
+  assert.doesNotMatch(html + render(), /data-season=/);
+});
+
+test('a later fixture outside this week keeps the year and correct season', () => {
+  const { schedule, html } = state([historical, scheduled]);
+  assert.match(schedule.summary, /下一场 2026年12月1日/);
+  assert.equal(schedule.action.season, 2);
+  assert.match(html, /2026年12月1日/);
+  assert.match(html, /未开始/);
+  assert.doesNotMatch(html, /2025年/);
+});
+
+test('upcoming and unapproved results stay hidden and match details are escaped', () => {
+  for (const entry of [{ ...current, date: scheduled.date }, { ...current, results_published: false }]) {
+    const { html, render } = state([{ ...entry, name: '<em>Not markup</em>', link: 'about:blank' }]);
+    assert.doesNotMatch(html + render(), /Example player|<em>|href="about:/);
+    assert.match(html, /&lt;em&gt;/);
+  }
+  assert.match(state([current]).render(), /Example player/);
+  assert.match(state([current]).render({ metric: 'wins', seriesId: 'pro' }), /该系列暂无可计入的胜场/);
+});
+
+test('deep links validate both season and panel', () => {
+  const { model } = state([historical]);
+  const view = (path) => readView(model, new URL('https://example.test/chess' + path));
+  assert.deepEqual(view('?season=1#rankings'), { season: 1, tab: 'rankings' });
+  assert.deepEqual(view('?season=x#missing'), { season: 2, tab: 'schedule' });
+  assert.deepEqual(view('#panel-rules'), { season: 2, tab: 'rules' });
+});
+
+function fakePage(data) {
+  const element = (dataset = {}) => ({
+    dataset, listeners: {}, hidden: false, innerHTML: '', textContent: '',
+    addEventListener(event, fn) { this.listeners[event] = fn; },
+    getAttribute(name) { return this[name]; },
+    setAttribute(name, value) { this[name] = value; },
+    querySelectorAll() { return []; },
+    contains() { return false; },
+    focus() { this.focused = true; },
+    scrollIntoView() { this.scrolled = true; },
+  });
+  const tabs = ['schedule', 'rankings', 'rules'].map((name) => ({ ...element(), 'data-tab': name }));
+  const panels = tabs.map((tab) => ({ ...element(), id: 'panel-' + tab['data-tab'] }));
+  const doc = { ...element(), activeElement: {} };
+  const nodes = {};
+  const get = (key) => {
+    if (key === '[data-tv]' || key === '[data-copy-password]') return null;
+    return nodes[key] ??= { ...element(), ownerDocument: doc };
+  };
+  const root = { ...element(), querySelector: get, querySelectorAll(selector) {
+    if (selector === '.chess-tab') return tabs;
+    if (selector === '[role="tabpanel"]') return panels;
+    return [];
+  } };
+  const win = { ...element(), location: new URL('https://example.test/chess'), setTimeout() {}, clearTimeout() {},
+    history: { pushState(_a, _b, href) { win.location = new URL(href); } } };
+  mount(root, data, create(data), doc, win);
+  return { get, doc, win, tabs, panels, clickSeason(id) { root.listeners.click({ target: { closest: () => ({ dataset: { season: id } }) } }); } };
+}
+
+test('browser back moves keyboard focus off the old league tab', () => {
+  const { doc, win, tabs } = fakePage(state([historical]).data);
+  tabs[2].listeners.click();
+  doc.activeElement = { closest: () => tabs[2] };
+  win.location = new URL('https://example.test/chess#rankings');
+  win.listeners.popstate();
+  assert.equal(tabs[1].focused, true);
+  assert.equal(tabs[1].tabIndex, 0);
+});
+
+for (const enabled of [true, false]) {
+  test('history focus and ranking share the schedule season, scoring enabled = ' + enabled, () => {
+    const { get, win, tabs, panels, clickSeason } = fakePage(state([historical], { enabled }).data);
+    const picker = get('#league-season');
+    assert.equal(picker.value, '2');
+    assert.match(get('[data-schedule-name]').textContent, /S2/);
+    assert.match(get('[data-leaderboard]').innerHTML, enabled ? /赛程尚未发布/ : /暂未开启排名/);
+    clickSeason('1');
+    assert.equal(picker.value, '1');
+    assert.equal(tabs[0].focused, true);
+    assert.equal(get('.league-toolbar').scrolled, true);
+    assert.match(get('[data-schedule-name]').textContent, /S1/);
+    tabs[1].listeners.click();
+    assert.equal(panels[1].hidden, false);
+    assert.equal(win.location.hash, '#rankings');
+    assert.match(get('[data-board-name]').textContent, /S1/);
+    assert.match(get('[data-leaderboard]').innerHTML, enabled ? /Example player/ : /暂未开启排名/);
+    picker.value = '2';
+    picker.listeners.change();
+    assert.equal(panels[1].hidden, false);
+    assert.equal(win.location.search, '?season=2');
+    assert.match(get('[data-board-name]').textContent, /S2/);
+    win.location = new URL('https://example.test/chess?season=1#rules');
+    win.listeners.popstate();
+    assert.equal(picker.value, '1');
+    assert.equal(panels[2].hidden, false);
+    for (const fixture of [current, { ...scheduled, date: '2099-12-01' }]) {
+      const { render } = state([fixture], { enabled });
+      assert.match(render(), !enabled ? /暂未开启排名/ : fixture === current ? /Example player/ : /暂无可计入/);
     }
   });
 }
 
-test('假时钟跨越开赛与结束，赛程和概览同步，保留展开内容与键盘焦点', () => {
-  const start = new Date(2026, 11, 1, 18).getTime();
-  let time = start - 700, next;
-  const document = {
-    readyState: 'loading', addEventListener() {}, querySelector: () => null,
-    getElementById(id) { return id === 'chess-app' ? root : timeline.groups.get(id); },
+test('fake clock crosses start and finish, including a hidden-tab return', () => {
+  const { model } = state([scheduled]);
+  let clock = Date.parse('2026-12-01T10:00:00Z') - 5000;
+  let tick;
+  let delay;
+  const events = {};
+  const win = {
+    clearTimeout() { tick = undefined; }, setTimeout(fn, ms) { tick = fn; delay = ms; },
+    addEventListener(type, fn) { events[type] = fn; }
   };
-  // 只模拟本页用到的链接、按钮和折叠区。每次赋值都会替换节点并清掉焦点。
-  function section() {
-    let html = '', nodes = [];
-    return {
-      groups: new Map(), contains: (node) => nodes.includes(node),
-      get innerHTML() { return html; },
-      set innerHTML(value) {
-        if (nodes.includes(document.activeElement)) document.activeElement = null;
-        html = value;
-        this.groups.clear();
-        for (const [, id] of value.matchAll(/class="chess-series-extra hidden" id="([^"]+)"/g)) {
-          const group = { hidden: true, classList: { toggle(key, hidden) { group.hidden = hidden; } } };
-          this.groups.set(id, group);
-        }
-        nodes = Array.from(value.matchAll(/<(a|button)\s+([^>]+)>/g), ([, tag, attrs]) => {
-          const data = Object.fromEntries(Array.from(attrs.matchAll(/(data-[\w-]+)="([^"]*)"/g), ([, k, v]) => [k, v]));
-          return {
-            tag, getAttribute: (k) => data[k] ?? null, setAttribute(k, v) { data[k] = v; },
-            addEventListener(type, fn) { this[type] = fn; }, focus() { document.activeElement = this; },
-          };
-        });
-      },
-      querySelectorAll(selector) {
-        if (selector === 'a, button') return nodes;
-        if (selector === '.chess-toggle-link') return nodes.filter((n) => n.getAttribute('data-target'));
-        if (selector === '[data-expanded="true"]') return nodes.filter((n) => n.getAttribute('data-expanded') === 'true');
-        return [];
-      },
-    };
+  const snapshots = [];
+  watchClock(model, (instant) => {
+    const schedule = buildSchedule(model, 2, instant);
+    snapshots.push(schedule.summary + scheduleHtml(model, schedule, instant, series));
+  }, win, win, () => new Date(clock));
+  assert.match(snapshots.at(-1), /下一场[\s\S]*未开始/);
+  for (const status of [/正在比赛[\s\S]*进行中/, /已结束 1 场比赛[\s\S]*已结束/]) {
+    clock += delay;
+    tick();
+    assert.match(snapshots.at(-1), status);
   }
-  const timeline = section(), quick = section(), rankings = section();
-  const root = {
-    addEventListener() {}, querySelectorAll: () => [],
-    querySelector: (key) => ({
-      '[data-timeline]': timeline, '[data-quick-content]': quick, '[data-leaderboard]': rankings,
-    })[key] || null,
-  };
-  const window = { CHESS_DATA: {
-    scoring: { enabled: false }, config: { current_season: 2 },
-    series: [{ id: 'ec', name: 'Test', duration_hours: 1 / 60 }],
-    matches: [historical, scheduled, ...[10, 11, 12].map((day) => ({ ...scheduled, date: `2026-12-${day}` }))],
-  } };
-  vm.runInNewContext(source, {
-    window, document, Date: class extends Date { constructor(...args) { super(...(args.length ? args : [time])); } },
-    setTimeout(fn, delay) { next = { fn, at: time + delay }; },
-  });
-  window.testChess.init();
-  assert.match(quick.innerHTML, /即将开始/);
-  assert.doesNotMatch(timeline.innerHTML, /正在进行|已结束/);
-  const toggle = () => timeline.querySelectorAll('.chess-toggle-link')[0];
-  toggle().click();
-  toggle().focus();
-  assert.equal(next.at, start);
-  time = next.at;
-  next.fn();
-  assert.match(quick.innerHTML, /● 进行中/);
-  assert.match(timeline.innerHTML, /正在进行/);
-  assert.equal(document.activeElement, toggle());
-  assert.equal(timeline.groups.get('series-extra-ec').hidden, false);
-  const firstMatch = () => timeline.querySelectorAll('a, button').find((n) => n.getAttribute('data-match-index') === '1');
-  firstMatch().focus();
-  assert.equal(next.at, start + 60000);
-  time = next.at;
-  next.fn();
-  assert.match(quick.innerHTML, /未来 7 天暂无比赛/);
-  assert.match(timeline.innerHTML, /已结束[\s\S]*2026年12月1日/);
-  assert.doesNotMatch(timeline.innerHTML, /正在进行|ongoing/);
-  assert.equal(document.activeElement, firstMatch());
-  assert.equal(timeline.groups.get('series-extra-ec').hidden, false);
-  assert.match(rankings.innerHTML, /计分已关闭/);
-  const chess = load([scheduled]);
-  const single = container();
-  chess.renderTimeline(single, [scheduled].map(chess.normalizeMatch), new Date(start + 7200000), 2);
-  assert.match(single.innerHTML, /已结束/);
-  assert.doesNotMatch(single.innerHTML, /即将开始|正在进行/);
-  const seconds = chess.normalizeMatch({ ssn: 2, start_time: '2026-12-01 18:00:10', end_time: '2026-12-01 18:00:20' }, 0);
-  for (const [offset, label] of [[9999, '即将开始'], [10000, '正在进行'], [19999, '正在进行'], [20000, '已结束']]) {
-    chess.renderTimeline(single, [seconds], new Date(start + offset), 2);
-    assert.ok(single.innerHTML.includes(label));
+  assert.equal(tick, undefined);
+  events.visibilitychange();
+  assert.equal(snapshots.length, 4);
+});
+
+test('a refresh preserves expanded rows and focus by stable match ID', () => {
+  for (const tagName of ['A', 'SUMMARY']) {
+    const old = { dataset: { match: 'same-round' } };
+    const focused = { tagName, closest: () => old, hasAttribute: () => false };
+    let target;
+    const row = { ...old, open: false, querySelector: (tag) => ({ focus: (options) => { target = { tag, ...options }; } }) };
+    const root = {
+      ownerDocument: { activeElement: focused }, contains: () => true,
+      querySelectorAll: (sel) => sel === 'details[open]' ? [old] : [row],
+    };
+    refreshRows(root, 'new');
+    assert.equal(row.open, true);
+    assert.deepEqual(target, { tag: tagName.toLowerCase(), preventScroll: true });
   }
 });

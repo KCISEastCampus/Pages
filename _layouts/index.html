@@ -3,18 +3,21 @@
 
 <head>
   {% include head.html %}
+  {% if page.has_services %}<link rel="stylesheet" href="/assets/css/print-assistant.css?v=20261231">{% endif %}
 </head>
 
 <body class="portal">
   {% include header.html %}
   <main class="page-content" id="main-content" tabindex="-1">
     {{ content }}
+    {% if page.has_services %}{% include campus-tools.html %}{% endif %}
   </main>
 
   {% include footer.html %}
 
-  <script defer src="{{ '/assets/js/paperpick-offer.js' | relative_url }}?v=20261229"></script>
-  <script src="{{ '/assets/js/main.js' | relative_url }}?v=20261229-portal"></script>
+  {% if page.has_services %}<script defer src="{{ '/assets/js/paperpick-offer.js' | relative_url }}?v=20261231"></script>{% endif %}
+  <script src="{{ '/assets/js/main.js' | relative_url }}?v=20261231"></script>
+  {% if page.has_services %}<script src="/assets/js/print-assistant.js?v=20261231"></script>{% endif %}
 </body>
 
 </html>

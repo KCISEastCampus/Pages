@@ -1,160 +1,134 @@
-<!DOCTYPE html>
-<html lang="{{ page.language | default: 'zh_CN' | replace: '_', '-' }}" data-bs-theme="dark">
-
+---
+---
+{% assign league = site.data.chess %}
+<!doctype html>
+<html lang="zh-CN">
 <head>
   {% include head.html %}
-  <link rel="stylesheet" href="/assets/css/chess.css?v=20261229-portal">
-  <style>
-    :root,
-    :root[data-bs-theme="dark"] {
-      --chess-accent: var(--brand);
-      --chess-accent-soft: var(--brand);
-      --chess-bg: var(--bg);
-      --chess-shadow: var(--shadow);
-      --chess-shadow-sm: var(--shadow-sm);
-      --chess-card: var(--surface);
-      --chess-card-hover: var(--brand-soft);
-      --chess-card-border: var(--line);
-      --chess-card-border-hover: var(--line-strong);
-      --chess-glass: var(--surface);
-      --chess-text: var(--text);
-      --chess-text-muted: var(--text-muted);
-      --chess-text-soft: var(--text-soft);
-      --chess-radius: var(--radius);
-      --chess-radius-sm: var(--radius-sm);
-    }
-    :root[data-bs-theme="light"] {
-      --chess-card-border-hover: var(--line-strong);
-    }
-  </style>
+  <link rel="stylesheet" href="/assets/css/chess.css?v=20261231">
 </head>
-
 <body class="chess-page">
-  <div id="chess-app">
-    <!-- ================= 页头 ================= -->
-    {% include tool-header.html %}
-
-    <main class="chess-container" id="main-content">
-      <!-- ================= Tab 导航 ================= -->
-      <nav class="chess-tabs" role="tablist" aria-label="赛事信息">
-        <button class="chess-tab active" id="tab-overview" data-tab="overview" role="tab" aria-selected="true" aria-controls="panel-overview">{% include icon.html name="layout-dashboard" %}概览</button>
-        <button class="chess-tab" id="tab-schedule" data-tab="schedule" role="tab" aria-selected="false" aria-controls="panel-schedule" tabindex="-1">{% include icon.html name="calendar-days" %}赛程</button>
-        <button class="chess-tab" id="tab-rankings" data-tab="rankings" role="tab" aria-selected="false" aria-controls="panel-rankings" tabindex="-1">{% include icon.html name="medal" %}排行</button>
-        <button class="chess-tab" id="tab-rules" data-tab="rules" role="tab" aria-selected="false" aria-controls="panel-rules" tabindex="-1">{% include icon.html name="scroll-text" %}规则</button>
-      </nav>
-
-      <!-- ================= 概览 ================= -->
-      <section class="chess-tab-panel active" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
-        <!-- 英雄区 -->
-        <div class="chess-hero" data-icon="{{ site.data.chess.config.hero_icon | default: '♞' }}">
-          <h2>{% include icon.html name="trophy" %}国际象棋赛事概览</h2>
-          <p class="chess-hero-sub">{{ site.data.chess.config.subtitle | default: '昆山康桥学校 A-Level 国际象棋竞技活动' }}</p>
-          <div class="chess-hero-stats">
-            {% for stat in site.data.chess.config.stats %}
-            <div class="chess-stat">
-              <div class="chess-stat-value">{{ stat.value }}</div>
-              <div class="chess-stat-label">{{ stat.label }}</div>
+  {% include tool-header.html %}
+  <main id="main-content" class="wrap league" tabindex="-1">
+    <section class="league-cover" aria-labelledby="league-title">
+      <img src="/assets/images/chess-league.jpg" width="2172" height="724" alt="" fetchpriority="high">
+      <div class="league-intro">
+        <div class="league-label">{% include icon.html name="trophy" %} KC GAMING CHESS</div>
+        <h2 id="league-title">校园国际象棋联赛</h2>
+        <p data-season-summary>昆山康桥学校 · 国际象棋赛事</p>
+        <div class="league-actions">
+          <button type="button" data-primary-action hidden></button>
+          <button type="button" data-goto="rules" hidden>参赛指南 {% include icon.html name="chevron-right" %}</button>
+        </div>
+      </div>
+    </section>
+    <div class="league-toolbar" hidden>
+      <div class="league-tabs" role="tablist" aria-label="赛事信息">
+        {% assign tabs = "schedule,rankings,rules" | split: "," %}
+        {% assign tabTitles = "赛程与赛果,排行榜,比赛规则" | split: "," %}
+        {% assign tabIcons = "calendar-days,medal,scroll-text" | split: "," %}
+        {% for tab in tabs %}
+        {% assign icon = tabIcons[forloop.index0] %}
+        <button class="chess-tab" type="button" id="tab-{{ tab }}" role="tab" data-tab="{{ tab }}" aria-controls="panel-{{ tab }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" tabindex="{% if forloop.first %}0{% else %}-1{% endif %}">
+          {% include icon.html name=icon %}{{ tabTitles[forloop.index0] }}
+        </button>
+        {% endfor %}
+      </div>
+      <label class="league-picker">
+        <span class="sr-only">选择赛季</span>
+        <select id="league-season"></select>{% include icon.html name="chevron-down" %}
+      </label>
+    </div>
+    <p class="league-fallback">赛程和排行需要 JavaScript。你仍可查看下方的比赛规则与赛事介绍。</p>
+    <div class="league-body">
+      <div class="league-panels">
+        <p class="sr-only" role="status" id="league-update"></p>
+        <section id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0" hidden>
+          <div class="league-panel-head"><h2 data-schedule-name>赛程与赛果</h2><span>北京时间</span></div>
+          <div data-timeline></div>
+        </section>
+        <section id="panel-rankings" role="tabpanel" aria-labelledby="tab-rankings" tabindex="0" hidden>
+          <div class="league-panel-head"><h2 data-board-name>赛季排名</h2>
+            <div class="league-switch" role="group" aria-label="排名依据" {% if league.scoring.enabled == false %}hidden{% endif %}>
+              <button type="button" data-metric="points" aria-pressed="true">积分</button>
+              <button type="button" data-metric="wins" aria-pressed="false">胜场</button>
             </div>
+          </div>
+          {% unless league.scoring.enabled == false %}
+          <div class="league-categories" role="group" aria-label="筛选赛事系列">
+            <button type="button" data-series="all" aria-pressed="true">全部系列</button>
+            {% for series in league.series %}
+              <button type="button" data-series="{{ series.id | escape }}" aria-pressed="false">{{ series.name | escape }}</button>
             {% endfor %}
           </div>
-          <p class="chess-hero-sub">统计范围：已录入的历届赛事，非本赛季统计。</p>
-        </div>
-
-        <!-- 密码横幅 -->
-        <div class="chess-password">
-          <div>
-            <div class="chess-password-title">🔑 比赛密码</div>
-            <div class="chess-password-text">{{ site.data.chess.config.password_hint | default: '所有比赛使用相同密码，点击复制' }}</div>
-            <p class="chess-password-text" data-copy-status role="status"></p>
-          </div>
-          <div class="chess-password-display">
-            <code data-password-code>KangChiaoInternationalSchool</code>
-            <button class="chess-copy-btn" data-copy-password>复制</button>
-          </div>
-        </div>
-
-        <!-- 两栏：快速信息 + 系列介绍 -->
-        <div class="chess-content-grid">
-          <div>
-            <!-- 快速信息 -->
-            <div class="chess-quick-card">
-              <div class="chess-quick-header">
-                <span class="chess-quick-icon" data-quick-icon>⚡</span>
-                <h3 class="chess-quick-title" data-quick-title>近期比赛</h3>
-              </div>
-              <div data-quick-content>
-                <div class="chess-quick-empty">加载中...</div>
-              </div>
-            </div>
-
-            <!-- 系列介绍 -->
-            <h2 class="chess-section-title"><span class="icon">🏆</span> 赛事体系</h2>
-            <p class="chess-series-desc">以下为系列赛规则中的常规频率，具体日期以已发布赛程为准。</p>
-            <div class="chess-series-grid" data-series-cards></div>
-          </div>
-
-          <!-- 侧栏：LiChess TV -->
-          {% if site.data.chess.config.lichess_tv %}
-          <aside class="chess-sidebar">
-            <div class="chess-tv">
-              <div class="chess-tv-header">
-                <h2>🎬 热门对局</h2>
-                <p>LiChess TV 直播</p>
-              </div>
-              <div class="chess-tv-frame" data-lichess-tv>
-                <button class="chess-tv-load" type="button" data-lichess-load>
-                  <span class="chess-tv-load-icon">▶</span>
-                  <span class="chess-tv-load-text">点击加载直播</span>
-                </button>
-                <iframe
-                  title="LiChess TV 热门对局"
-                  data-lichess-frame
-                  data-src="https://lichess.org/tv/frame?theme=brown&bg=dark"
-                  style="width: 100%; aspect-ratio: 10/11; border: 0;"
-                  allowtransparency="true"
-                  frameborder="0"
-                  loading="lazy"></iframe>
-              </div>
-            </div>
-          </aside>
+          {% endunless %}
+          <div data-leaderboard></div>
+          {% if league.scoring.enabled != false %}
+          <details class="league-info league-scoring">
+            <summary>{% include icon.html name="circle-help" %}排名如何计算？{% include icon.html name="chevron-down" %}</summary>
+            <p>{{ league.scoring.rule_note | strip | escape | newline_to_br }}</p>
+          </details>
           {% endif %}
-        </div>
-      </section>
-
-      <!-- ================= 赛程 ================= -->
-      <section class="chess-tab-panel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0" hidden>
-        <h2 class="chess-section-title"><span class="icon">📅</span> 全部赛程</h2>
-        <div data-season-filter></div>
-        <div class="chess-timeline" data-timeline></div>
-      </section>
-
-      <!-- ================= 排行 ================= -->
-      <section class="chess-tab-panel" id="panel-rankings" role="tabpanel" aria-labelledby="tab-rankings" tabindex="0" hidden>
-        <h2 class="chess-section-title"><span class="icon">🏅</span> 排行榜</h2>
-        <div data-leaderboard></div>
-      </section>
-
-      <!-- ================= 规则 ================= -->
-      <section class="chess-tab-panel" id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" tabindex="0" hidden>
-        <h2 class="chess-section-title"><span class="icon">📋</span> 比赛规则</h2>
-        <div class="chess-rules" data-rules-rendered>{{ site.data.chess.rules | markdownify }}</div>
-      </section>
-    </main>
-  </div>
-
-  <script src="/assets/js/main.js?v=20261229-portal"></script>
-  <script>
-    // 由 Jekyll 注入比赛数据（唯一数据源：_data/chess.yml）
-    // 说明：规则页由服务端直接 markdownify 渲染，不在此注入，避免 JS 处理 Markdown
-    window.CHESS_DATA = {
-      config: {{ site.data.chess.config | jsonify }},
-      series: {{ site.data.chess.series | jsonify }},
-      scoring: {{ site.data.chess.scoring | jsonify }},
-      seasons: {{ site.data.chess.seasons | jsonify }},
-      matches: {{ site.data.chess.matches | jsonify }}
-    };
-  </script>
-  <script src="/assets/js/chess.js?v=20261229-portal"></script>
+        </section>
+        <section id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" tabindex="0">
+          <article class="league-rules">
+            {{ league.rules | remove: "📋 " | remove: "🏆 " | remove: "⚙️ " | remove: "💰 " | remove: "❓ " | remove: "🔐 " | remove: "📞 " | markdownify }}
+            {% if league.scoring.enabled != false %}
+            <h3>赛季排名</h3>
+            <p>{{ league.scoring.rule_note | strip | escape | newline_to_br }}</p>
+            {% endif %}
+          </article>
+        </section>
+      </div>
+      <aside class="league-side" aria-label="联赛资料">
+        <section class="league-box">
+          <h2>{% include icon.html name="trophy" %}赛事系列</h2>
+          {% for series in league.series %}
+          <details class="league-info series-detail">
+            <summary>
+              <span class="series-symbol" data-series-key="{{ series.id | escape }}">{{ series.name | slice: 0 | upcase }}</span>
+              <span>{{ series.name | escape }}</span>
+              <span class="league-control">{{ series.time_control | escape }}</span>{% include icon.html name="chevron-down" %}
+            </summary>
+            {% assign tc = series.time_control | split: "+" %}
+            <p>{{ series.description | escape }}{% if tc.size == 2 %}每方 {{ tc.first | escape }} 分钟，每步加 {{ tc.last | escape }} 秒。{% endif %}</p>
+            {% if series.prize.size > 0 %}<p>前三名奖金　{% for award in series.prize %}{{ award.amount | escape }}{% unless forloop.last %} · {% endunless %}{% endfor %}</p>{% endif %}
+          </details>
+          {% endfor %}
+          <p class="league-note">时限为每方分钟数 + 每步加秒数。实际赛期以已发布场次为准。</p>
+        </section>
+        <section class="league-box league-join">
+          <h2>{% include icon.html name="book-open" %}参赛与观赛</h2>
+          <p>在赛程中展开比赛，前往 Lichess 加入对局。比赛结束前均可参加。</p>
+          {% if league.config.password and league.config.password != "" %}
+          <details class="league-info">
+            <summary>比赛密码{% include icon.html name="chevron-down" %}</summary>
+            <div class="league-copy"><code data-password-code>{{ league.config.password | escape }}</code><button type="button" data-copy-password>复制</button></div>
+            <span class="league-note" data-copy-status role="status"></span>
+          </details>
+          {% endif %}
+          {% if league.config.lichess_tv %}
+          <details class="league-info" data-tv>
+            <summary>Lichess TV 观赛{% include icon.html name="chevron-down" %}</summary>
+            <p>平台公开对局，非校内比赛直播。</p>
+            <button class="league-link" data-lichess-load type="button" hidden>加载对局</button>
+            <div data-tv-slot></div>
+            <a class="league-link" href="https://lichess.org/tv" target="_blank" rel="noopener noreferrer">前往 Lichess TV {% include icon.html name="arrow-up-right" %}<span class="sr-only">（新标签页）</span></a>
+          </details>
+          {% endif %}
+        </section>
+        <details class="league-box league-info league-stats">
+          <summary>历届数据{% include icon.html name="chevron-down" %}</summary>
+          <dl>{% for stat in league.config.stats %}<div><dt>{{ stat.label | escape }}</dt><dd>{{ stat.value | escape }}</dd></div>{% endfor %}</dl>
+          <p class="league-note">历届赛事汇总，不随赛季筛选变化。</p>
+        </details>
+      </aside>
+    </div>
+  </main>
+  {% include footer.html %}
+  <script src="/assets/js/main.js?v=20261231"></script>
+  <script id="league-data" type="application/json">{% include league-data.html %}</script>
+  <script src="/assets/js/chess-model.js?v=20261231"></script>
+  <script src="/assets/js/chess.js?v=20261231"></script>
 </body>
-
 </html>

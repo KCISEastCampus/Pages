@@ -10,31 +10,77 @@
   <main class="error-container wrap" id="main-content" tabindex="-1">
     {% include icon.html name="search-x" %}
     <h1 class="error-code">404</h1>
-    <p class="error-message">抱歉，您访问的页面不存在或已被移除。<br><span lang="en">The page you requested could not be found.</span></p>
+    <p class="error-message"><span lang="zh-CN">抱歉，您访问的页面不存在或已被移除。</span><span lang="en">The page you requested could not be found.</span></p>
     <div class="error-actions">
-      <a href="/" class="error-btn primary">
+      <a id="error-home-zh" href="/" class="error-btn primary" lang="zh-CN">
         {% include icon.html name="house" %}
-        <span>返回首页 / <span lang="en">Home</span></span>
+        <span>中文首页</span>
       </a>
-      <a href="/en/" class="error-btn"><span lang="en">English home</span></a>
-      <a href="/" class="error-btn" id="error-back">
+      <a id="error-home-en" href="/en/" class="error-btn" lang="en">
+        {% include icon.html name="house" %}
+        <span>English home</span>
+      </a>
+      <button type="button" id="error-back" class="error-btn" hidden>
         {% include icon.html name="arrow-left" %}
-        <span>返回上页 / <span lang="en">Go back</span></span>
-      </a>
+        <span>返回上页</span>
+      </button>
     </div>
-    <p class="error-hint">
+    <p class="error-hint" lang="zh-CN">
       如果您认为这是一个错误，请 <a href="mailto:EricStone2009@163.com">联系我们 / <span lang="en">Contact us</span></a>
-      <br><span lang="en">If you believe this is an error, please contact us.</span>
     </p>
   </main>
-  <script src="/assets/js/main.js?v=20261229-portal"></script>
+  <script>
+    if (/^\/en(?:\/|$)/i.test(location.pathname)) {
+      const labels = {{ site.data.lang.en.navibar | jsonify }};
+      document.documentElement.lang = 'en';
+      document.title = '404 · Page not found | ' + labels.title;
+      document.querySelector('.skip-link').textContent = labels.skip_content;
+      const brand = document.querySelector('.logo-container');
+      brand.href = '/en/';
+      brand.querySelector('span').textContent = labels.wordmark;
+      document.querySelector('.hamburger').setAttribute('aria-label', labels.menu);
+      const language = document.getElementById('switch-language-button');
+      language.href = '/';
+      language.lang = language.hreflang = 'zh-CN';
+      language.setAttribute('aria-label', labels.switch_language);
+      language.querySelector('span').textContent = labels.switch_language;
+      language.querySelector('.short-label').textContent = labels.language_code;
+      Object.assign(document.getElementById('theme-toggle-button').dataset, {
+        darkLabel: labels.dark, lightLabel: labels.light,
+        darkAction: labels.dark_action, lightAction: labels.light_action
+      });
+    }
+  </script>
+  <script src="/assets/js/main.js?v=20261231"></script>
   <script id="error-navigation">
-    document.getElementById('error-back').addEventListener('click', (event) => {
-      if (document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1) {
-        event.preventDefault();
-        window.history.back();
+    (() => {
+      const { location, history, navigation } = window;
+      const english = /^\/en(?:\/|$)/i.test(location.pathname);
+      if (english) {
+        const zh = document.getElementById('error-home-zh');
+        const en = document.getElementById('error-home-en');
+        zh.before(en);
+        zh.classList.remove('primary');
+        en.classList.add('primary');
       }
-    });
+
+      if (!document.referrer || history.length < 2 || navigation?.canGoBack === false) return;
+      let previous;
+      try {
+        previous = new URL(document.referrer);
+      } catch {
+        return;
+      }
+      if (previous.origin !== location.origin || previous.pathname === location.pathname) return;
+
+      const back = document.getElementById('error-back');
+      if (english) {
+        back.lang = 'en';
+        back.querySelector('span').textContent = 'Go back';
+      }
+      back.addEventListener('click', () => history.back());
+      back.hidden = false;
+    })();
   </script>
 </body>
 

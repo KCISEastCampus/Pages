@@ -1,319 +1,290 @@
-/* ============================================
-   狼人杀中控台 — 主持人专用屏
-   复用全站 design token（main.css 的 --brand/--surface/--text/--radius/--ease）
-   深色默认 · 深/浅双主题自动适配
-   ============================================ */
-
-.werewolf-page {
-  min-height: 100vh;
-  --wolf-role-color: #f87171;
-  --god-role-color: #fbbf24;
+/* 狼人杀主持台。配色、字体和焦点框继承 main.css。 */
+.werewolf-page { line-height: 1.55; }
+.wolf-container {
+  width: min(var(--wrap-width), 100% - 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 1.25rem 0 3rem;
+  overflow-wrap: anywhere;
 }
-:root[data-bs-theme="light"] .werewolf-page {
-  --wolf-role-color: #a31d2b;
-  --god-role-color: #76520c;
-}
-.werewolf-page :is(button, a, summary, [tabindex]):focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
-.wf-save-status { color: var(--text-muted); font-size: 0.85rem; line-height: 1.6; margin: 0 0 1.2rem; }
-.wf-confirm { width: min(420px, calc(100% - 2rem)); padding: 1.5rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface-strong); color: var(--text); }
-.wf-confirm::backdrop { background: rgba(3, 6, 18, 0.72); }
-.wf-confirm h2 { margin-top: 0; font-size: 1.2rem; }
-.wf-confirm p { line-height: 1.6; }
-
-/* ---------- 通用 ---------- */
-.wolf-btn {
-  display: inline-flex;
+.wf-save-bar, .wf-actions, .wf-role-row, .wf-picker-head, .wf-phase-row, .wf-board-card, .wf-deal-actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1.2rem;
+  gap: .65rem;
+}
+.wf-save-bar { margin-bottom: 1rem; }
+.wf-save-status { flex: 1 1 16rem; margin: 0; font-size: .875rem; color: var(--text-muted); }
+.wf-save-status.warning, .wf-checkpoint {
+  border-inline-start: .22rem solid var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber);
+  padding: .7rem 1rem;
   border-radius: var(--radius-sm);
+}
+.wf-checkpoint { background: var(--brand-soft); color: var(--brand-strong); border-color: var(--brand); }
+.wf-actions, .wf-deal-actions { margin-top: 1.25rem; }
+.wolf-btn, .wf-num-pill, .wf-target {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding: .55rem 1rem;
   border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text-soft);
-  font-size: 0.92rem;
+  font-size: .9375rem;
+  line-height: 1.4;
   font-weight: 600;
   cursor: pointer;
-  font-family: inherit;
-  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition: background-color .16s var(--ease), border-color .16s var(--ease);
 }
-.wolf-btn:hover { transform: translateY(-2px); border-color: var(--line-strong); color: var(--text); }
-.wolf-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
-.wolf-btn.primary { background: var(--brand); color: var(--brand-contrast); border-color: transparent; box-shadow: var(--shadow-sm); }
-.wolf-btn.primary:hover { filter: brightness(1.06); color: var(--brand-contrast); }
-
 .wolf-btn.ghost { background: transparent; }
-.wolf-btn.danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: var(--wolf-role-color); }
-.wolf-btn.danger:hover { background: rgba(239, 68, 68, 0.2); }
+.wolf-btn.small, .wf-num-pill { padding-inline: .75rem; font-size: .9rem; }
+.wolf-btn.primary { background: var(--brand); color: var(--brand-contrast); border-color: var(--brand); }
+.wolf-btn.danger { color: var(--plum); background: var(--plum-soft); border-color: transparent; }
+:is(.wolf-btn, .wf-num-pill, .wf-target):enabled:hover {
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+.wolf-btn.primary:enabled:hover { color: var(--brand-contrast); background: var(--brand-strong); }
+.wolf-btn.danger:enabled:hover { color: var(--plum); background: var(--plum-soft); border-color: currentColor; }
+.wf-num-pill[aria-pressed="true"] {
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.werewolf-page :is(.wolf-btn, .wf-target):disabled {
+  color: var(--text-muted);
+  background: var(--surface-row);
+  border: 1px dashed var(--line-strong);
+  cursor: not-allowed;
+}
 
-.wolf-btn.small { padding: 0.35rem 0.8rem; font-size: 0.82rem; border-radius: 8px; }
-
-.wolf-container { width: min(var(--wrap-width), 100% - 2 * var(--gutter)); margin: 0 auto; padding: 1.6rem 0 3rem; }
-
-/* ---------- 步骤条 ---------- */
+/* 步骤与配置 */
 .wf-steps {
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.4rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+  padding: 0;
+  margin: 0 0 1rem;
+  list-style: none;
 }
 .wf-step {
-  flex: 1;
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.7rem 1rem;
-  border-radius: var(--radius-sm);
+  gap: .6rem;
+  font-weight: 600;
+  font-size: .95rem;
+  color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--line);
-  color: var(--text-muted);
-  font-weight: 600;
-  font-size: 0.95rem;
-  transition: all 0.25s var(--ease);
+  border-radius: var(--radius-sm);
+  padding: .65rem 1rem;
 }
 .wf-step .num {
-  width: 26px; height: 26px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  color: var(--text-soft);
   background: var(--surface-row);
-  font-size: 0.82rem;
+  font-size: .875rem;
 }
-.wf-step.active { background: var(--brand-soft); border-color: var(--line-strong); color: var(--text); }
+.wf-step.active { background: var(--brand-soft); color: var(--brand-strong); border-color: var(--line-strong); }
 .wf-step.active .num { background: var(--brand); color: var(--brand-contrast); }
 .wf-step.done { color: var(--text-soft); }
-.wf-step.done .num { background: rgba(16, 185, 129, 0.25); color: #34d399; }
-
-/* ---------- 配置视图 ---------- */
-.wf-panel {
-  background: var(--surface-strong);
+.wf-step.done .num { color: var(--brand-strong); background: var(--brand-soft); border: 1px solid var(--brand); }
+.wf-setup, .wf-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.wf-panel, .wf-deal-card, .wf-action-card {
+  padding: clamp(1rem, 2.3vw, 1.5rem);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 1.6rem;
-  margin-bottom: 1.2rem;
-  box-shadow: var(--shadow-sm);
-}
-.wf-panel-title { font-size: 1.15rem; font-weight: 700; color: var(--text); margin: 0 0 1rem; display: flex; align-items: center; gap: 0.5rem; }
-
-.wf-num-grid { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
-.wf-num-pill {
-  padding: 0.55rem 1.1rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
   background: var(--surface);
-  color: var(--text-muted);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s var(--ease);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
-.wf-num-pill:hover { color: var(--text); border-color: var(--line-strong); }
-.wf-num-pill.active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
-
-.wf-board-card {
+.wf-panel-title, .wf-phase-name, .wf-winner-title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1rem 1.2rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, var(--surface), var(--surface-row));
-  margin-bottom: 0.9rem;
+  gap: .55rem;
+  color: var(--text);
+  font-size: 1.125rem;
+  line-height: 1.4;
+  margin: 0 0 1rem;
 }
-.wf-board-name { font-weight: 700; color: var(--text); font-size: 1.06rem; }
-.wf-board-meta { color: var(--text-muted); font-size: 0.86rem; margin-top: 0.2rem; }
-.wf-board-count { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.wf-count-chip { padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 0.82rem; font-weight: 600; background: var(--brand-soft); color: var(--brand); border: 1px solid var(--line-strong); }
-
-.wf-role-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.wf-role-chip {
-  display: inline-flex;
+:is(.wf-panel-title, .wf-phase-name, .wf-winner-title) .icon { color: var(--brand); }
+.wf-num-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; }
+.wf-num-grid .wf-num-pill { padding-inline: .15rem; }
+.wf-label { margin: 1.25rem 0 .5rem; font-size: .95rem; }
+.wf-role-row { gap: .55rem; }
+.wf-collapsible { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: .6rem; }
+.wf-collapsible summary, .wf-deal-host summary { cursor: pointer; padding-block: .625rem; }
+.wf-collapsible summary {
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
+  gap: .4rem;
+  list-style: none;
+  font-size: .95rem;
   font-weight: 600;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text-soft);
 }
-.wf-badge { font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; }
-.wf-badge.wolf { background: rgba(239, 68, 68, 0.18); color: var(--wolf-role-color); }
-.wf-badge.god { background: rgba(251, 191, 36, 0.16); color: var(--god-role-color); }
-.wf-badge.villager { background: var(--brand-soft); color: var(--brand); }
-
-.wf-actions { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 1rem; }
-
-/* ---------- 发牌视图 ---------- */
-.wf-deal-stage { text-align: center; }
-.wf-deal-counter { color: var(--text-muted); font-size: 1rem; margin-bottom: 1rem; }
-.wf-deal-card {
-  max-width: 420px;
-  margin: 0 auto;
-  padding: 2.4rem 2rem;
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--surface-strong), var(--surface-row));
-  border: 1px solid var(--line-strong);
-  box-shadow: var(--shadow);
-  animation: wf-fade-in 0.35s var(--ease);
-}
-.wf-deal-player { color: var(--text-muted); font-size: 1rem; font-weight: 600; margin-bottom: 0.4rem; }
-.wf-deal-role { font-size: 2.2rem; font-weight: 800; color: var(--text); margin: 0.6rem 0; }
-.wf-deal-camp { display: inline-block; margin-bottom: 0.8rem; }
-.wf-deal-text { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
-.wf-deal-progress { max-width: 420px; margin: 1.2rem auto 0; height: 6px; border-radius: 6px; background: var(--surface-row); overflow: hidden; }
-.wf-deal-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand-strong)); transition: width 0.3s var(--ease); }
-.wf-deal-actions { display: flex; justify-content: center; gap: 0.7rem; flex-wrap: wrap; margin-top: 1.4rem; }
-.wf-deal-host { margin: 2rem auto 0; max-width: 420px; color: var(--text-muted); }
-.wf-deal-host summary { cursor: pointer; padding: 0.6rem; }
-
-/* ---------- 对局视图 ---------- */
-.wf-phase-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.wf-phase-name { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 0.6rem; }
-.wf-phase-name .day { color: var(--brand); }
-.wf-phase-name .night { color: var(--brand); }
-.wf-timer { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 800; color: var(--brand); min-width: 70px; text-align: center; }
-.wf-timer.warn { color: #f59e0b; }
-.wf-timer.danger { color: #ef4444; }
-
-.wf-action-card {
-  padding: 1.5rem;
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--brand-soft), rgba(109, 120, 255, 0.05));
-  border: 1px solid var(--line-strong);
-  margin-bottom: 1.2rem;
-  box-shadow: var(--shadow-sm);
-  animation: wf-fade-in 0.3s var(--ease);
-}
-.wf-action-role { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
-.wf-action-text { font-size: 1.5rem; font-weight: 800; color: var(--text); margin: 0.6rem 0 0.2rem; line-height: 1.3; }
-
-.wf-target-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; margin-top: 1rem; }
-.wf-target {
-  padding: 0.7rem;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text-soft);
+.wf-collapsible summary::-webkit-details-marker { display: none; }
+.wf-collapsible summary span { margin-left: auto; color: var(--text-muted); font-weight: 400; font-size: .875rem; }
+.wf-collapsible summary .icon { color: var(--brand); width: 1rem; }
+.wf-collapsible[open] summary .icon { transform: rotate(90deg); }
+.wf-rule { min-width: 0; margin: .875rem 0 0; padding: 0; border: none; }
+.wf-rule legend { font-weight: 600; font-size: .95rem; padding: 0; }
+.wf-rule p { font-size: .875rem; margin: .125rem 0 .5rem; color: var(--text-muted); }
+.wf-board-card { justify-content: space-between; margin-bottom: 1rem; }
+.wf-badge, .wf-role-chip {
+  display: inline-block;
+  padding: .25rem .55rem;
+  font-size: .875rem;
   font-weight: 600;
-  font-size: 0.92rem;
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.18s var(--ease);
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+  border-radius: var(--radius-sm);
 }
-.wf-target:hover { border-color: var(--line-strong); background: var(--brand-soft); color: var(--text); transform: translateY(-2px); }
-.wf-target.selected { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+.wf-badge.wolf, .wf-role-chip.out { color: var(--plum); background: var(--plum-soft); }
+.wf-badge.god { color: var(--amber); background: var(--amber-soft); }
+.wf-brief, .wf-rules { color: var(--text-soft); font-size: .9375rem; line-height: 1.65; margin: 0; }
+.wf-brief { display: grid; grid-template-columns: auto 1fr; gap: .6rem 1rem; }
+.wf-brief dt { font-weight: 600; color: var(--text); }
+.wf-brief dd { margin: 0; }
+.wf-order { font-weight: 600; color: var(--brand-strong); }
+.wf-rules { border-top: 1px solid var(--line); padding: .85rem 0 0 1.15rem; margin-top: 1rem; }
+.wf-rules li + li { margin-top: .2rem; }
+.wf-rules li::marker { color: var(--brand); }
 
-.wf-target-grid.two-col { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+/* 发牌 */
+.wf-deal-stage { max-width: 29rem; margin-inline: auto; text-align: center; }
+.wf-deal-counter { color: var(--text-soft); margin: 1.5rem 0 .85rem; }
+.wf-deal-card { padding-block: clamp(1.5rem, 6vh, 3rem); }
+.wf-deal-player { margin: 0 0 .85rem; font-size: 1.2rem; }
+.wf-deal-role { margin: .4rem 0; font-size: 2rem; font-weight: 700; }
+.wf-deal-text, .wf-deal-stage p { font-size: .95rem; color: var(--text-soft); margin-block: .5rem; }
+.wf-deal-progress { height: .35rem; border-radius: var(--radius-sm); background: var(--line); overflow: hidden; margin-top: 1rem; }
+.wf-deal-progress i { display: block; height: 100%; background: var(--brand); }
+.wf-deal-actions, .wf-deal-stage .wf-panel-title { justify-content: center; }
+.wf-deal-actions .primary { width: 100%; }
+.wf-deal-host { margin-top: 1rem; color: var(--text-muted); }
 
-/* 行动记录 / 面板 */
-.wf-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
-@media (max-width: 800px) { .wf-grid-2 { grid-template-columns: 1fr; } }
-
-.wf-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.55rem; }
+/* 对局 */
+.wf-phase-row, .wf-picker-head { justify-content: space-between; margin-bottom: .85rem; }
+.wf-phase-row > span, .wf-picker p { font-size: .9rem; color: var(--text-muted); }
+.wf-phase-name { margin: 0; font-weight: 700; }
+.wf-action-card { border-color: var(--line-strong); margin-bottom: 1rem; }
+.wf-action-card .wf-phase-name { color: var(--brand-strong); font-size: 1rem; margin-bottom: .6rem; }
+.wf-action-role { color: var(--text-soft); font-size: .95rem; margin-bottom: .4rem; }
+.wf-action-text { font-size: clamp(1.08rem, 2.3vw, 1.3rem); font-weight: 650; margin: 0; }
+.wf-verdict { font-size: 1.25rem; font-weight: 700; color: var(--brand); margin-block: .7rem; }
+.wf-verdict.wolf { color: var(--plum); }
+.wf-target-grid, .wf-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: .65rem;
+  margin-top: 1rem;
+}
+.wf-target-grid.two-col { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.wf-divider { height: 1px; background: var(--line); margin: 1rem 0; }
+.wf-timer {
+  margin-top: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--brand);
+  text-align: right;
+}
+.wf-timer::after { content: ' 秒'; font-size: .875rem; }
+.wf-timer.warn { color: var(--amber); }
+.wf-timer.danger { color: var(--plum); text-decoration: underline; }
+.wf-controls { margin: 0 0 1rem; }
+.wf-controls .danger { margin-left: auto; }
+.wf-players { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .5rem; }
 .wf-player {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.65rem;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  gap: .4rem;
+  padding: .55rem .6rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-row);
   color: var(--text-soft);
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: .9rem;
 }
-.wf-player.dead { opacity: 0.5; text-decoration: line-through; background: rgba(239, 68, 68, 0.06); border-color: rgba(239, 68, 68, 0.25); }
-.wf-player-role { font-weight: 700; font-size: 0.88em; margin-left: 4px; }
-.wf-player-role.wolf { color: var(--wolf-role-color); }
-.wf-player-role.god { color: var(--god-role-color); }
-.wf-player-role.villager { color: var(--brand); }
-.wf-player .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex-shrink: 0; }
-.wf-player.dead .dot { background: #ef4444; }
+.wf-player .dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--brand); flex: none; }
+.wf-player.dead { text-decoration: line-through; }
+.wf-player.dead .dot { background: var(--plum); }
+.wf-player-role { margin-left: auto; color: var(--brand-strong); }
+.wf-player-role.wolf { color: var(--plum); }
+.wf-player-role.god { color: var(--amber); }
+.wf-log { margin: 0; padding: 0; list-style: none; }
+.wf-panel .wf-log { max-height: 16rem; overflow-y: auto; }
+.wf-log li { padding: .5rem 0; font-size: .9375rem; color: var(--text-soft); }
+.wf-log li + li { border-top: 1px solid var(--line); }
 
-.wf-log {
-  list-style: none;
-  margin: 0;
+/* 结算内容整体滚动，底部操作独立保留可用空间。 */
+html:has(.werewolf-page dialog[open]) { overflow: hidden; }
+.wf-confirm, .wf-winner {
+  width: min(34rem, 100% - 1.5rem);
+  max-width: none;
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
   padding: 0;
-  max-height: 260px;
-  overflow-y: auto;
-}
-.wf-log li { padding: 0.45rem 0; border-bottom: 1px dashed var(--line); color: var(--text-muted); font-size: 0.9rem; }
-.wf-log li b { color: var(--text-soft); }
-
-.wf-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); margin: 1.2rem 0; }
-
-/* ---------- 可伸缩卡片（规则变体） ---------- */
-.wf-collapsible {
+  color: var(--text);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--surface-strong);
-  padding: 0 1.2rem;
-  margin-bottom: 1rem;
-  overflow: hidden;
-}
-.wf-collapsible[open] { padding-bottom: 1rem; }
-.wf-collapsible > summary {
-  cursor: pointer;
-  padding: 1rem 0;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--text-muted);
-  user-select: none;
-}
-.wf-collapsible > summary::-webkit-details-marker { display: none; }
-.wf-collapsible > summary::before {
-  content: '▸';
-  transition: transform 0.2s var(--ease);
-  font-size: 0.8rem;
-}
-.wf-collapsible[open] > summary::before { transform: rotate(90deg); }
-.wf-collapsible > summary:hover { color: var(--text); }
-.wf-collapsible > div { padding: 0 0 0.2rem; }
-
-/* ---------- 胜负弹层 ---------- */
-.wf-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  background: rgba(3, 6, 18, 0.72);
-  backdrop-filter: blur(6px);
-}
-.wf-winner-card {
-  text-align: center;
-  padding: 2.6rem 3rem;
-  border-radius: var(--radius);
-  background: var(--surface-strong);
-  border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
-  animation: wf-fade-in 0.4s var(--ease);
-  max-width: 90%;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
 }
-.wf-winner-icon { font-size: 3.6rem; margin-bottom: 0.6rem; }
-.wf-winner-title { font-size: 2.2rem; font-weight: 800; color: var(--text); margin: 0 0 0.5rem; }
-.wf-winner-sub { color: var(--text-muted); font-size: 1rem; margin-bottom: 0.8rem; }
-.wf-winner-stats { color: var(--text-soft); font-size: 0.95rem; margin-bottom: 1rem; }
-.wf-winner-log-title { color: var(--text-soft); font-size: 0.92rem; font-weight: 600; margin-bottom: 0.5rem; }
-
-.wf-empty { text-align: center; color: var(--text-muted); padding: 3rem 1rem; }
-.wf-empty-icon { font-size: 3rem; opacity: 0.6; margin-bottom: 0.6rem; }
-
-@keyframes wf-fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+.wf-confirm::backdrop, .wf-winner::backdrop { background: rgb(8 24 31 / 65%); }
+.wf-confirm { width: min(26rem, 100% - 1.5rem); padding: 1.25rem; overflow-y: auto; }
+.wf-confirm h2 { margin: 0; font-size: 1.15rem; }
+.wf-confirm .wf-actions { justify-content: flex-end; }
+.wf-winner[open] { display: flex; flex-direction: column; overflow: hidden; }
+.wf-winner-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem; }
+.wf-winner-scroll:focus-visible { outline-offset: -4px; }
+.wf-winner-title { font-size: 1.4rem; margin-bottom: .4rem; }
+.wf-winner-scroll p { color: var(--text-soft); margin: 0 0 1rem; }
+.wf-winner-scroll .wf-panel-title { margin: 0; font-size: 1rem; }
+.wf-winner-actions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: .65rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--line);
 }
 
-@media (max-width: 600px) {
-  .wf-deal-role { font-size: 1.7rem; }
-  .wf-action-text { font-size: 1.2rem; }
-  .wolf-container { padding: 1.2rem 0 2.4rem; }
+@media (max-width: 52rem) {
+  .wf-setup, .wf-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 35rem) {
+  .wf-steps, .wf-num-grid { gap: .45rem; }
+  .wf-step { gap: .4rem; padding: .55rem .25rem; justify-content: center; font-size: .875rem; }
+  .wf-target-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: .55rem; }
+  .wf-target { padding-inline: .25rem; }
+  .wf-controls .wolf-btn { flex: auto; }
+  .wf-controls .danger { margin-left: 0; }
+  .wf-winner-actions .wolf-btn { flex: 1; padding-inline: .35rem; }
+}
+@media (max-width: 22rem) {
+  .wf-step { flex-direction: column; gap: .2rem; }
+  .wf-brief { grid-template-columns: 1fr; gap: .3rem; }
+  .wf-num-grid { grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); }
+}
+@media (max-height: 26rem) {
+  .wf-winner-scroll, .wf-confirm { padding: .85rem; }
+  .wf-winner-title { font-size: 1.125rem; }
+  .wf-winner-actions { padding: .5rem .85rem; }
 }

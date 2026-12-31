@@ -3,19 +3,26 @@
   const hint = document.querySelector('[data-paperpick-offer]');
   const card = hint?.closest('a');
   if (!card) return;
-  const url = new URL('/campus-offer.json', card.href);
+  // The .app landing page can redirect by region. Fetch the public JSON directly.
+  const url = 'https://paperpick.cn/campus-offer.json';
   let timer, pending;
 
-  function hide() {
-    hint.hidden = true;
-    if (card.getAttribute('aria-describedby') === hint.id) card.removeAttribute('aria-describedby');
+  function setOffer(message = '') {
+    hint.hidden = !message;
+    hint.textContent = message;
+    if (!hint.id || !card.hasAttribute('aria-label')) return;
+    const ids = new Set(card.getAttribute('aria-describedby')?.match(/\S+/g));
+    if (message) ids.add(hint.id);
+    else ids.delete(hint.id);
+    if (ids.size) card.setAttribute('aria-describedby', [...ids].join(' '));
+    else card.removeAttribute('aria-describedby');
   }
 
   function stop() {
     clearTimeout(timer);
     pending?.abort();
     pending = undefined;
-    hide();
+    setOffer();
   }
 
   async function refresh() {
@@ -31,16 +38,16 @@
         credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
         redirect: 'error', signal: request.signal
       });
-      if (!response.ok) return;
+      if (!response.ok || response.redirected) return;
       const { active, newDays, validFor } = await response.json();
-      if (request !== pending || request.signal.aborted || active !== true ||
+      if (request !== pending || request.signal.aborted || document.hidden || active !== true ||
           !Number.isInteger(newDays) || newDays < 1 || newDays > 365 ||
           !Number.isFinite(validFor) || validFor <= 0) return;
       delay = Math.min(delay, validFor * 1000) - (performance.now() - start);
       if (delay <= 0) { delay = 1000; return; }
-      hint.textContent = hint.dataset.paperpickOffer.replace('{days}', String(newDays));
-      hint.hidden = false;
-      if (card.hasAttribute('aria-label')) card.setAttribute('aria-describedby', hint.id);
+      let template = hint.dataset.paperpickOffer;
+      if (newDays === 1) template = template.replace('{days} days', '{days} day');
+      setOffer(template.replace('{days}', String(newDays)));
     } catch {
       // The card works without the optional offer.
     } finally {

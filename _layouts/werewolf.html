@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ page.language | default: 'zh_CN' | replace: '_', '-' }}" data-bs-theme="dark">
+<html lang="{{ page.language | default: 'zh_CN' | replace: '_', '-' }}">
 
 <head>
   {% include head.html %}
-  <link rel="stylesheet" href="/assets/css/werewolf.css?v=20261229-portal">
+  <link rel="stylesheet" href="{{ '/assets/css/werewolf.css' | relative_url }}?v=20261231-wolf">
 </head>
 
 <body class="werewolf-page">
@@ -11,10 +11,13 @@
     <!-- ================= 页头 ================= -->
     {% include tool-header.html %}
 
-    <main class="wolf-container" id="main-content">
-      <p class="wf-save-status" id="wolf-save-status" role="status">进度仅在当前标签页内保存，刷新后可继续；恢复时计时暂停，结束并重置会清除记录。</p>
+    <main class="wolf-container" id="main-content" tabindex="-1">
+      <div class="wf-save-bar">
+        <p class="wf-save-status" id="wolf-save-status" role="status">进度仅保存在当前标签页。刷新后可确认恢复点，恢复时计时暂停。结束或重置会清除记录。</p>
+        <button type="button" class="wolf-btn" id="wolf-retry" hidden>重试保存</button>
+      </div>
       <!-- 三个视图（配置 / 发牌 / 对局）由 JS 渲染在此 -->
-      <div id="wolf-view"></div>
+      <div id="wolf-view" data-icons="{{ '/assets/images/icons.svg' | relative_url }}"></div>
     </main>
   </div>
 
@@ -24,8 +27,21 @@
       <p id="wolf-confirm-message"></p>
       <div class="wf-actions">
         <button class="wolf-btn ghost" value="cancel" autofocus>取消</button>
-        <button class="wolf-btn danger" value="confirm">确认</button>
+        <button class="wolf-btn danger" id="wolf-confirm-submit" value="confirm">确认</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="wolf-winner" class="wf-winner" aria-labelledby="wolf-winner-title">
+    <div class="wf-winner-scroll" id="wolf-winner-scroll" role="region" aria-label="结算与完整行动记录" tabindex="0" autofocus>
+      <h2 id="wolf-winner-title" class="wf-winner-title">{% include icon.html name="trophy" %}<span id="wolf-outcome"></span></h2>
+      <p id="wolf-outcome-detail"></p>
+      <h3 class="wf-panel-title">{% include icon.html name="scroll-text" %}行动记录</h3>
+      <ol id="wolf-winner-log" class="wf-log"></ol>
+    </div>
+    <form method="dialog" class="wf-winner-actions">
+      <button class="wolf-btn ghost" value="close">关闭</button>
+      <button class="wolf-btn primary" value="again">再来一局</button>
     </form>
   </dialog>
 
@@ -33,7 +49,8 @@
     // 由 Jekyll 注入玩法配置（唯一数据源：_data/werewolf.yml）
     window.WEREWOLF_DATA = {{ site.data.werewolf | jsonify }};
   </script>
-  <script src="/assets/js/werewolf.js?v=20261229-portal"></script>
+  <script src="/assets/js/main.js?v=20261231"></script>
+  <script src="{{ '/assets/js/werewolf.js' | relative_url }}?v=20261231-wolf"></script>
 </body>
 
 </html>

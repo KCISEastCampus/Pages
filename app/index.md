@@ -22,6 +22,10 @@ description: "了解心辅之声的校园点歌、实名交流和私下联系老
       <section><h2>单独联系老师</h2><p>进入「我的 → 联系与反馈」。急需帮助时，请直接联系心辅组或班主任。</p></section>
     </div>
   </div>
-  <p class="note">请使用本人的学号和八位生日登录。登录遇到问题时，可在登录页提交反馈并保存回执。学生端将在新标签页打开。</p>
-  <a href="https://kcp.kcisec.site/" class="app-link primary-link" target="_blank" rel="noopener noreferrer">进入平台{% include icon.html name="arrow-up-right" %}</a>
+  <div class="note">
+    <p>学生端为中文界面，将在新标签页打开。已登录可直接选择服务。</p>
+    <p>如需登录，请输入本人的<strong>学号</strong>和<strong>生日</strong>。生日按年、月、日输入 8 位数字（YYYYMMDD），月、日不足两位时在前面补 0。</p>
+    <p>无法登录时，请在登录页提交反馈并保存回执。</p>
+  </div>
+  <a href="https://kcp.kcisec.site/" class="app-link primary-link" target="_blank" rel="noopener noreferrer">进入心辅之声学生端{% include icon.html name="arrow-up-right" %}</a>
 </article>

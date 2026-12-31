@@ -17,11 +17,11 @@ navibar:
   light_action: 切换为浅色模式
 
 login_title: 登录帮助
-login_help: 登录遇到问题，请先尝试在对应系统找回账号或重置密码。仍无法登录时，请联系学校 IT 人员。
+login_help: 校园邮箱请在网易企业邮箱登录页填写完整的学校邮箱地址。遇到证书警告请停止并联系学校 IT。忘记密码时，请先在对应系统找回账号或重置密码，仍无法登录可联系学校 IT。
 on_campus: 仅校内
 external: 新标签页打开
 links_details: 打印访问与故障说明
-print_paper_detail: 导出 PDF 时可选「另纸作答」。
+print_paper_detail: 导出 PDF 时选择「另纸作答」，可去掉答题区。
 print_paper_action: 用 PaperPick 组卷
 print_new_tab: （新标签页）
 

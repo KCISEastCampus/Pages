@@ -1,0 +1,41 @@
+{% assign print_copy = site.data.printing[page.language] %}
+{% assign print_name = 'name' %}
+{% if page.language == 'en' %}{% assign print_name = 'name_en' %}{% endif %}
+<summary id="print-assistant-summary">{% include icon.html name="chevron-down" %}{{ print_copy.title | escape }}<span>{{ print_copy.subtitle | escape }}</span></summary>
+<div id="print-options" hidden>
+  <fieldset class="print-buildings">
+    <legend class="sr-only">{{ print_copy.building_label | escape }}</legend>
+    {% for building in include.buildings %}
+    <label>
+      <input class="sr-only" type="radio" name="print-building" value="{{ building.print_building }}"{% if forloop.first %} checked{% endif %} aria-controls="print-guidance">
+      <span>{{ building[print_name] | escape }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  <fieldset class="print-stages">
+    <legend class="sr-only">{{ print_copy.stage_label | escape }}</legend>
+    {% for stage in print_copy.stages %}
+    <label>
+      <input class="sr-only" type="radio" name="print-stage" value="{{ stage[0] }}"{% if forloop.first %} checked{% endif %} aria-controls="print-guidance">
+      <span>{{ stage[1] | escape }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+</div>
+<div id="print-guidance" aria-live="polite" aria-atomic="true">
+  {% for building in include.buildings %}
+  {% assign guide = print_copy[building.print_building] %}
+  <div data-building="{{ building.print_building }}">
+    <h3>{{ building[print_name] | escape }}</h3>
+    <p class="print-notice">{{ guide.notice | escape }}</p>
+    {% for stage in print_copy.stages %}
+    {% assign step = stage[0] %}
+    <div data-stage="{{ step }}">
+      <h4>{{ stage[1] | escape }}</h4>
+      <p>{{ guide[step] | escape }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<p class="print-verification">{{ print_copy.checked | escape }} <time datetime="{{ site.data.printing.links_checked }}">{{ site.data.printing.links_checked }}</time> · {{ print_copy.verification | escape }}</p>

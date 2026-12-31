@@ -1,37 +1,32 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>V50tome</title>
-</head>
-<body>
-  <script type="text/javascript">
-    <!--
-    function Redirect() {
-      var random = Math.round(Math.random() * 10);
-      var week = new Date().getDay();
-      if (random == 0) {
-        window.location = "https://www.cnhls.com/";
-      } else if (week == 0) {
-        window.location = "https://www.mcdonalds.com.cn/";
-      } else if (week == 1) {
-        window.location = "https://www.mcdonalds.com.cn/";
-      } else if (week == 2) {
-        window.location = "https://www.mcdonalds.com.cn/";
-      } else if (week == 3) {
-        window.location = "https://www.bkchina.cn/";
-      } else if (week == 4) {
-        window.location = "https://m.kfc.com.cn/";
-      } else if (week == 5) {
-        window.location = "https://www.mcdonalds.com.cn/";
-      } else if (week == 6) {
-        window.location = "https://www.mcdonalds.com.cn/";
-      }
-    }
-    Redirect();
-    //-->
-  </script>
-</body>
-</html>
+---
+layout: legacy
+language: zh_CN
+title: V50 · 今天吃什么？
+description: "疯狂星期四的趣味书签。手动选择一家餐厅，打开品牌网站。"
+restaurants:
+  - name: 肯德基
+    url: https://m.kfc.com.cn/
+  - name: 麦当劳
+    url: https://www.mcdonalds.com.cn/
+  - name: 汉堡王
+    url: https://www.bkchina.cn/
+  - name: 华莱士
+    url: https://www.cnhls.com/
+---
+<div>
+  <a class="back-link" href="/">{% include icon.html name="arrow-left" %}返回校园导航</a>
+</div>
+<section class="group group--shortcuts" aria-labelledby="v50-title">
+  <h1 id="v50-title">{{ page.title }}</h1>
+  <p class="summary">这里是「疯狂星期四，V 我 50」的娱乐页。选一家餐厅，在新标签页打开品牌网站。</p>
+  <div class="button-grid">
+    {% for restaurant in page.restaurants %}
+    <a class="button-link" href="{{ restaurant.url | escape }}" target="_blank" rel="noopener noreferrer">
+      <span class="service-icon">{% include icon.html name="utensils" %}</span>
+      <span class="service-name">{{ restaurant.name | escape }}<small>{{ restaurant.url | remove_first: 'https://' | remove: '/' | escape }}</small></span>
+      {% include icon.html name="arrow-up-right" %}<span class="sr-only">{{ site.data.lang[page.language].external }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+<p>要查餐或订校餐？<a href="/#仅校内能访问">前往校园用餐</a></p>

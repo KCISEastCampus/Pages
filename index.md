@@ -1,5 +1,6 @@
 ---
 layout: index
+has_services: true
 language: zh_CN
 translation_url: /en/
 title: 校园导航

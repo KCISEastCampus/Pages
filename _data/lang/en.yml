@@ -17,12 +17,12 @@ navibar:
   light_action: Switch to light mode
 
 login_title: Login help
-login_help: Use the account recovery or password reset option in the relevant system. If you still cannot sign in, contact school IT.
+login_help: Use your full school email address on the NetEase sign-in page. If you see a certificate warning, stop and contact school IT. If you forgot your password, use the account recovery option in the relevant service or ask school IT for help.
 on_campus: On campus only
 external: Opens in a new tab
 links_details: Printing access and troubleshooting
-print_paper_detail: Export a PDF without answer spaces.
-print_paper_action: Open PaperPick
+print_paper_detail: Select “另纸作答” to export a PDF without answer spaces.
+print_paper_action: Open PaperPick (Chinese interface)
 print_new_tab: ' (opens in a new tab)'
 
 description: "Campus services, A-level learning resources and student support for KCISEC students."

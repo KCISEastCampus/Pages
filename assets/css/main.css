@@ -66,7 +66,7 @@ body {
 button { font-family: inherit; }
 a { color: var(--brand); text-underline-offset: 3px; }
 a:hover { color: var(--brand-strong); }
-:where(a, button, summary, [tabindex]):focus-visible {
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--brand);
   outline-offset: 3px;
 }
@@ -310,12 +310,9 @@ a:hover { color: var(--brand-strong); }
 /* Shared headers for the two campus tools */
 .tool-header .wrap { display: flex; align-items: center; gap: 1.2rem; min-height: 4.25rem; }
 .tool-header .back-link { text-decoration: none; min-width: 44px; font-size: .9rem; }
+.tool-header .links-container { margin-left: auto; }
+.tool-header .back-link:hover { text-decoration: underline; }
 .tool-header h1 { margin: 0; font-size: 1.18rem; line-height: 1.35; }
-.tool-theme { position: relative; margin-left: auto; flex: none; }
-.site-header .tool-theme button { padding-left: 2.25rem; }
-.tool-theme .icon { position: absolute; left: .72rem; top: calc(50% - .55rem); width: 1.1rem; height: 1.1rem; pointer-events: none; }
-.tool-theme .icon:last-child, [data-bs-theme="dark"] .tool-theme button + .icon { display: none; }
-[data-bs-theme="dark"] .tool-theme .icon:last-child { display: block; }
 @media (max-width: 38rem) {
   .tool-header .wrap { gap: .4rem; min-height: 3.6rem; }
   .tool-header h1 { font-size: 1.03rem; }
@@ -325,8 +322,10 @@ a:hover { color: var(--brand-strong); }
 /* Error page */
 .error-page .error-container { margin-block: auto; padding-block: 3rem; text-align: center; }
 .error-container > .icon { margin: auto; width: 2.7rem; height: 2.7rem; color: var(--brand); }
-.error-page h1 { font-size: clamp(3.8rem, 9vw, 5rem); }
+.error-page h1.error-code { font-size: clamp(3.8rem, 9vw, 5rem); }
 .error-page .error-message { font-size: 1.1rem; color: var(--text-soft); line-height: 1.7; }
+.error-message span { display: block; }
+html[lang="en"] .error-message { display: flex; flex-direction: column-reverse; }
 .error-actions { display: flex; gap: .8rem; flex-wrap: wrap; justify-content: center; margin-block: 1.8rem; }
 .error-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; font-weight: 600; padding: .65rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .error-btn:hover { border-color: var(--brand); }
@@ -472,7 +471,7 @@ a:hover { color: var(--brand-strong); }
 }
 @media (max-width: 349px) {
   .hamburger { display: inline-flex; }
-  .links-container {
+  nav .links-container {
     display: none;
     position: absolute;
     inset: 100% 0 auto;
@@ -481,9 +480,21 @@ a:hover { color: var(--brand-strong); }
     border-bottom: 1px solid var(--line);
     box-shadow: var(--shadow);
   }
-  .links-container.active { display: flex; justify-content: space-evenly; }
-  .links-container span:not(.short-label) { display: inline; }
+  nav .links-container.active { display: flex; justify-content: space-evenly; }
+  nav .links-container span:not(.short-label) { display: inline; }
   .short-label { display: none; }
   .group--shortcuts .button-link { flex-direction: column; align-items: flex-start; padding-left: .8rem; }
   .section-heading { flex-wrap: wrap; gap: .2rem .6rem; }
+}
+
+.campus-tools { display: flex; flex-wrap: wrap; margin-top: 1rem; gap: .15rem 1.5rem; }
+.campus-tools a { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; color: var(--text-soft); font-size: .91rem; font-weight: 550; }
+.campus-tools a:hover { color: var(--brand); text-decoration: underline; }
+.campus-tools .icon { width: 1.06rem; height: 1.06rem; color: var(--brand); }
+.campus-tools a:last-child { margin-left: auto; }
+.footer-links a { min-height: 32px; text-decoration: none; }
+.footer-links a:hover { text-decoration: underline; color: var(--brand); }
+@media (max-width: 40rem) {
+  .campus-tools { gap: .15rem 1rem; }
+  .campus-tools a:last-child { margin-left: 0; }
 }

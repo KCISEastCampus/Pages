@@ -3,6 +3,7 @@
 
 <head>
   {% include head.html %}
+  {% if page.has_services %}<link rel="stylesheet" href="/assets/css/print-assistant.css?v=20261231">{% endif %}
 </head>
 
 <body class="portal legacy">
@@ -13,7 +14,8 @@
 
   {% include footer.html %}
 
-  <script src="/assets/js/main.js?v=20261229-portal"></script>
+  <script src="/assets/js/main.js?v=20261231"></script>
+  {% if page.has_services %}<script src="/assets/js/print-assistant.js?v=20261231"></script>{% endif %}
 </body>
 
 </html>

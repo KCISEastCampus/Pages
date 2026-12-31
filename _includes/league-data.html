@@ -1,0 +1,48 @@
+{%- comment -%}
+Keep unpublished matches and results out of the generated page. The page can
+change time states on its own, but a new result requires a post-match build.
+For unzoned data use the league's UTC+8, independent of the build machine.
+{%- endcomment -%}
+{%- assign built = site.time | date: "%s" | plus: 0 -%}
+{%- assign fields = "id,ssn,name,season,series,special,special_type,date,time,start_time,end_time,duration_hours,link,description,prizes,counts_points,counts_wins,rule_version,time_control" | split: "," -%}
+{%- capture payload -%}
+{
+  "config":{"current_season":{{ league.config.current_season | jsonify }},"season_label":{{ league.config.season_label | jsonify }}},
+  "series":{{ league.series | jsonify }},
+  "scoring":{{ league.scoring | jsonify }},
+  "seasons":{{ league.seasons | jsonify }},
+  "matches":[
+  {%- assign separated = false -%}
+  {%- for event in league.matches -%}
+    {%- if event.published == false -%}{%- continue -%}{%- endif -%}
+    {%- if separated -%},{%- endif -%}
+    {%- assign separated = true -%}
+    {%- assign result = false -%}
+    {%- if event.results_published == true -%}
+      {%- assign series_id = event.series | default: event.special_type -%}
+      {%- assign group = league.series | where: "id", series_id | first -%}
+      {%- assign hour = event.time | default: group.time | default: "18:00" -%}
+      {%- assign default_start = event.date | append: " " | append: hour -%}
+      {%- assign start = event.start_time | default: default_start -%}
+      {%- assign duration = event.duration_hours | default: group.duration_hours | default: 2 | times: 3600 -%}
+      {%- assign finish = event.end_time | default: start -%}
+      {%- assign start_zone = start | slice: 10, 30 -%}
+      {%- assign end_zone = finish | slice: 10, 30 -%}
+      {%- unless start_zone contains '+' or start_zone contains '-' or start_zone contains 'Z' -%}{%- assign start = start | append: " +0800" -%}{%- endunless -%}
+      {%- unless end_zone contains '+' or end_zone contains '-' or end_zone contains 'Z' -%}{%- assign finish = finish | append: " +0800" -%}{%- endunless -%}
+      {%- assign begin_ts = start | date: "%s" | plus: 0 -%}
+      {%- assign end_ts = finish | date: "%s" | plus: 0 -%}
+      {%- unless event.end_time -%}{%- assign end_ts = begin_ts | plus: duration -%}{%- endunless -%}
+      {%- if begin_ts > 1000000000 and end_ts > begin_ts and end_ts <= built -%}{%- assign result = true -%}{%- endif -%}
+    {%- endif -%}
+    {
+      {%- for field in fields -%}
+        {%- if event[field] != nil -%}{{ field | jsonify }}:{{ event[field] | jsonify }},{%- endif -%}
+      {%- endfor -%}
+      "results_published":{{ result | jsonify }}{% if result %},"winners":{{ event.winners | jsonify }}{% endif %}
+    }
+  {%- endfor -%}
+  ]
+}
+{%- endcapture -%}
+{{- payload | replace: "<", "\u003c" -}}

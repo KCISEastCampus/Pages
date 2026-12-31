@@ -2,9 +2,13 @@
 {% assign navibar = lang.navibar %}
 {% assign home_url = '/' %}
 {% assign other_home = '/en/' %}
+{% assign other_lang = 'en' %}
+{% assign other_anchor = 'anchor_en' %}
 {% if page.language == 'en' %}
   {% assign home_url = '/en/' %}
   {% assign other_home = '/' %}
+  {% assign other_lang = 'zh-CN' %}
+  {% assign other_anchor = 'anchor' %}
 {% endif %}
 <a class="skip-link" href="#main-content">{{ navibar.skip_content }}</a>
 <header class="site-header">
@@ -17,12 +21,16 @@
       {% include icon.html name="menu" %}{% include icon.html name="x" %}
     </button>
     <div class="links-container" id="nav-links">
-      <a id="switch-language-button" href="{{ page.translation_url | default: other_home | relative_url }}" lang="{% if page.language == 'en' %}zh-CN{% else %}en{% endif %}" aria-label="{{ navibar.switch_language }}">
+      <a id="switch-language-button" href="{{ page.translation_url | default: other_home | relative_url }}"
+         lang="{{ other_lang }}" hreflang="{{ other_lang }}" aria-label="{{ navibar.switch_language }}"
+         {% if page.has_services %}
+           {% for section in site.data.links %}
+             data-anchor-{{ section.group }}="{{ section[other_anchor] | default: section.group | escape }}"
+           {% endfor %}
+         {% endif %}>
         {% include icon.html name="globe" %}<span>{{ navibar.switch_language }}</span><span class="short-label">{{ navibar.language_code }}</span>
       </a>
-      <button id="theme-toggle-button" type="button" aria-label="{{ navibar.theme_toggle }}" title="{{ navibar.theme_toggle }}" data-dark-label="{{ navibar.dark }}" data-light-label="{{ navibar.light }}" data-dark-action="{{ navibar.dark_action }}" data-light-action="{{ navibar.light_action }}">
-        {% include icon.html name="moon" %}<span class="theme-toggle-label">{{ navibar.dark }}</span>
-      </button>
+      {% include theme-toggle.html %}
     </div>
   </nav>
 </header>

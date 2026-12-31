@@ -1,4 +1,3 @@
 ---
-redirect_to:
-  - /v50
+redirect_to: /v50/
 ---

@@ -1,10 +1,10 @@
+{% assign lang = site.data.lang[page.language] | default: site.data.lang.zh_CN %}
+{% assign navibar = lang.navibar %}
+<a class="skip-link" href="#main-content">{{ navibar.skip_content }}</a>
 <header class="site-header tool-header">
   <div class="wrap">
-    <a class="back-link" href="/" aria-label="返回首页">{% include icon.html name="arrow-left" %}<span>返回首页</span></a>
+    <a class="back-link" href="/" aria-label="返回校园导航">{% include icon.html name="arrow-left" %}<span>校园导航</span></a>
     <h1>{{ page.title | escape }}</h1>
-    <div class="tool-theme">
-      <button type="button" {% if page.layout == 'chess_v2' %}data-chess-theme{% else %}id="wolf-theme"{% endif %} title="切换主题">深色</button>
-      {% include icon.html name="moon" %}{% include icon.html name="sun" %}
-    </div>
+    <div class="links-container">{% include theme-toggle.html %}</div>
   </div>
 </header>
